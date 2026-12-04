@@ -157,6 +157,8 @@ Use Flyway for migrations. Aggregations (daily, weekly, monthly, adherence) are 
 - Capture and decode 10 real products you own, including Brazilian ones if relevant. Adjust the lens focus.
 - Exit criterion: at least 8 of 10 products decode within 3 seconds with the fixed mount. Otherwise decide on a better camera before building more.
 
+Status (4 December 2026): RGB LED and IR sensor tests passed. The camera is detected but fails with timeouts while the Pi reports under-voltage from a weak phone-charger supply, so it needs a retest with a proper 5 V / 2.5 A supply. The buzzer test is waiting for an NPN transistor, a 1 kilohm resistor and a 1N4148 diode. Scripts and detailed results are in `docs/hardware-tests.md`; Pi setup is in `docs/pi-setup.md`.
+
 ### Release 1: MVP
 - Backend skeleton, Flyway, product and unit model, Open Food Facts provider with circuit breaker, negative cache.
 - `POST /api/scans`, consumption CRUD, default daily targets (min/max), manual product creation.
