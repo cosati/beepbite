@@ -83,7 +83,7 @@ Scan flow:
 - Buzzer (test whether it is active or passive, see below)
 - RGB LED module, common cathode, pins labeled B, R, G and `-` (it has onboard resistors, so no external LED resistors are needed)
 - 1 resistor of 1 kilohm (transistor base)
-- 1 NPN transistor (2N2222 or BC547)
+- 1 small NPN transistor for the buzzer (2N2222/PN2222A, BC547, 2N3904 or BC337; they all work, and their pin orders differ, so check the datasheet)
 - 1 diode 1N4148 (across the buzzer, stripe toward the + side)
 - Breadboard and jumper wires
 
@@ -118,7 +118,7 @@ for color in [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (0, 1, 1)]:
 led.off()
 ```
 
-If green or blue is too dim to see in daylight, either accept it for those colors, or switch each channel through a small NPN transistor from the 5 V pin.
+If green or blue is too dim to see in daylight, either accept it for those colors, or replace the module with three ordinary LEDs, each with its own resistor (green and blue LEDs run better at about 100 ohm from 3.3 V than from the module's resistors). A single NPN per channel does not fix this on a common-cathode module, because raising the voltage on the color pins needs high-side switching, which takes a more complex two-transistor driver.
 
 ### Buzzer
 It has +/- marks, but static on a 1.5 V battery suggests a passive buzzer. The scanner drives it with a PWM tone, which works for passive buzzers and is acceptable for active ones.
