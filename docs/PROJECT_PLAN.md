@@ -1,4 +1,4 @@
-# Nutrition Scanner: project plan
+# BeepBite: project plan
 
 A home-network web app that tracks daily protein, fat, carbohydrates, salt, calories and water. A Raspberry Pi with a camera scans product barcodes, looks products up (local database first, then public APIs), and logs what you eat. LEDs and a buzzer confirm each scan.
 
@@ -6,7 +6,7 @@ A home-network web app that tracks daily protein, fat, carbohydrates, salt, calo
 
 | Area | Decision |
 |---|---|
-| Hardware | Raspberry Pi 3B+ (1 GB RAM), Camera Module Rev 1.3 (OV5647, fixed focus), HW-201 IR obstacle sensor, 3 LEDs, buzzer (probably passive), 64 GB SD card |
+| Hardware | Raspberry Pi 3B+ (1 GB RAM), Camera Module Rev 1.3 (OV5647, fixed focus), HW-201 IR obstacle sensor, one common-cathode RGB LED module, buzzer (probably passive), 64 GB SD card |
 | Backend | Java 21 + Spring Boot |
 | Database | PostgreSQL |
 | Frontend | React + TypeScript (Vite), Recharts, responsive for phone and desktop |
@@ -81,8 +81,8 @@ Scan flow:
 - Raspberry Pi Camera Module Rev 1.3 with its ribbon cable
 - HW-201 IR obstacle sensor
 - Buzzer (test whether it is active or passive, see below)
-- 3 LEDs: green, yellow, red
-- 3 resistors of 330 ohm (LEDs), 1 resistor of 1 kilohm (transistor base)
+- RGB LED module, common cathode, pins labeled B, R, G and `-` (it has onboard resistors, so no external LED resistors are needed)
+- 1 resistor of 1 kilohm (transistor base)
 - 1 NPN transistor (2N2222 or BC547)
 - 1 diode 1N4148 (across the buzzer, stripe toward the + side)
 - Breadboard and jumper wires
@@ -94,13 +94,31 @@ Scan flow:
 | HW-201 VCC | 3.3V (pin 1). Do not use 5 V: the OUT pin would send 5 V into a 3.3 V GPIO |
 | HW-201 GND | GND (pin 6) |
 | HW-201 OUT | GPIO17 (pin 11). OUT is LOW when an object is detected |
-| Green LED | GPIO27 (pin 13), through 330 ohm, to GND (LED long leg toward the resistor) |
-| Yellow LED | GPIO22 (pin 15), through 330 ohm, to GND |
-| Red LED | GPIO23 (pin 16), through 330 ohm, to GND |
+| RGB LED, R pin | GPIO23 (pin 16) |
+| RGB LED, G pin | GPIO27 (pin 13) |
+| RGB LED, B pin | GPIO22 (pin 15) |
+| RGB LED, `-` pin | GND (pin 14) |
 | Buzzer | GPIO18 (pin 12), through 1 kilohm, to the transistor base. Emitter to GND. Collector to the buzzer minus. Buzzer plus to 3.3V |
 | Camera | Ribbon into the CSI port between HDMI and the audio jack, contacts facing the HDMI port |
 
 Use any GND pin (6, 9, 14) for the shared ground rail on the breadboard. Power the Pi off before wiring.
+
+### RGB LED
+One module replaces three separate LEDs. Yellow is red plus green together, so the feedback table below needs only the R and G pins, and blue is free for future use (for example cyan for "new product saved"). Check the silkscreen on your module, because the pin order differs between modules.
+
+Brightness at 3.3 V: these modules are made for 5 V boards. Red is normally fine, but green and blue LEDs need about 3 V themselves, so with the onboard resistors they can be dim from a 3.3 V GPIO. Test it in release 0 with:
+
+```python
+from gpiozero import RGBLED
+from time import sleep
+led = RGBLED(red=23, green=27, blue=22)
+for color in [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (0, 1, 1)]:
+    led.color = color
+    sleep(1)
+led.off()
+```
+
+If green or blue is too dim to see in daylight, either accept it for those colors, or switch each channel through a small NPN transistor from the 5 V pin.
 
 ### Buzzer
 It has +/- marks, but static on a 1.5 V battery suggests a passive buzzer. The scanner drives it with a PWM tone, which works for passive buzzers and is acceptable for active ones.
@@ -112,7 +130,7 @@ The Rev 1.3 lens is fixed focus, set for distance. Barcodes at 10 to 15 cm will 
 
 | Situation | LEDs | Buzzer |
 |---|---|---|
-| Object detected, scanning | Yellow blinking | silent |
+| Object detected, scanning | Yellow (red + green) blinking | silent |
 | Known product logged | Green 1 s | 1 short high beep |
 | New product fetched and saved | Green 1.5 s | 2 rising beeps |
 | Barcode read, no provider has it | Red blinks 3 times | 2 low beeps |
@@ -159,7 +177,7 @@ Use Flyway for migrations. Aggregations (daily, weekly, monthly, adherence) are 
 ## 7. Repository layout
 
 ```
-nutrition-scanner/
+beepbite/
   backend/      Spring Boot (Maven, Java 21)
   frontend/     React + TypeScript (Vite)
   scanner/      Python hardware service
@@ -172,7 +190,7 @@ nutrition-scanner/
 
 ## 8. Steps to start in Claude Code
 
-1. Create an empty GitHub repository named `nutrition-scanner` and clone it on your desktop.
+1. Create an empty GitHub repository named `beepbite` and clone it on your desktop.
 2. Copy `CLAUDE.md` into the repo root and this file into `docs/PROJECT_PLAN.md`. Commit.
 3. Start Claude Code in the repo folder. Run the first prompt in plan mode so you can review the plan before it writes code.
 4. Work release by release, one vertical slice at a time, committing after each slice. Suggested prompts:
