@@ -106,7 +106,7 @@ class OpenFoodFactsProviderTests {
           .baseUrl(BASE_URL)
           .defaultHeader("User-Agent", USER_AGENT);
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-      OpenFoodFactsProvider provider = new OpenFoodFactsProvider(builder.build());
+      OpenFoodFactsProvider provider = new OpenFoodFactsProvider(builder.build(), new OpenFoodFactsProductMapper());
         return new ProviderFixture(server, provider);
     }
 
