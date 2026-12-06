@@ -3,6 +3,8 @@ package com.beepbite.product;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -60,8 +62,9 @@ public class Product {
     @Column(name = "fiber_per_100", precision = 10, scale = 3)
     private BigDecimal fiberPer100;
 
-    @Column(name = "base_unit", nullable = false, length = 2)
-    private String baseUnit;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "base_unit", nullable = false, length = 16)
+    private BaseUnit baseUnit;
 
     @Column(name = "serving_size", precision = 10, scale = 3)
     private BigDecimal servingSize;
@@ -84,7 +87,7 @@ public class Product {
     protected Product() {
     }
 
-    public Product(String name, String source, String baseUnit) {
+    public Product(String name, String source, BaseUnit baseUnit) {
         this.name = name;
         this.source = source;
         this.baseUnit = baseUnit;
@@ -217,11 +220,11 @@ public class Product {
         this.fiberPer100 = fiberPer100;
     }
 
-    public String getBaseUnit() {
+    public BaseUnit getBaseUnit() {
         return baseUnit;
     }
 
-    public void setBaseUnit(String baseUnit) {
+    public void setBaseUnit(BaseUnit baseUnit) {
         this.baseUnit = baseUnit;
     }
 

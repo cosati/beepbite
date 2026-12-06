@@ -22,7 +22,7 @@ class ProductPersistenceTests {
 
     @Test
     void savesProductAndFindsItByBarcode() {
-        Product product = new Product("Oat drink", "MANUAL", "ml");
+        Product product = new Product("Oat drink", "MANUAL", BaseUnit.MILLILITER);
         product.setBarcode("5901234123457");
         product.setBrand("BeepBite Foods");
         product.setCaloriesPer100(new BigDecimal("46.500"));
@@ -33,6 +33,7 @@ class ProductPersistenceTests {
 
         assertNotNull(saved.getId());
         assertEquals("Oat drink", found.getName());
+        assertEquals(BaseUnit.MILLILITER, found.getBaseUnit());
         assertEquals("BeepBite Foods", found.getBrand());
         assertEquals(new BigDecimal("46.500"), found.getCaloriesPer100());
         assertEquals(new BigDecimal("1.200"), found.getProteinPer100());
@@ -42,7 +43,7 @@ class ProductPersistenceTests {
 
     @Test
     void savesAndFindsProductUnits() {
-        Product product = new Product("Cheese", "MANUAL", "g");
+        Product product = new Product("Cheese", "MANUAL", BaseUnit.GRAM);
         product.setBarcode("5901234123458");
         product.addUnit(new ProductUnit("slice", new BigDecimal("20.000")));
         product.addUnit(new ProductUnit("block", new BigDecimal("100.000")));
