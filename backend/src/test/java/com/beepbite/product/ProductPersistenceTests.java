@@ -23,13 +23,13 @@ class ProductPersistenceTests {
     @Test
     void savesProductAndFindsItByBarcode() {
         Product product = new Product("Oat drink", "MANUAL", BaseUnit.MILLILITER);
-        product.setBarcode("5901234123457");
+        product.setBarcode(Barcode.parse("5901234123457"));
         product.setBrand("BeepBite Foods");
         product.setCaloriesPer100(new BigDecimal("46.500"));
         product.setProteinPer100(new BigDecimal("1.200"));
 
         Product saved = productRepository.saveAndFlush(product);
-        Product found = productRepository.findByBarcode("5901234123457").orElseThrow();
+        Product found = productRepository.findByBarcode(Barcode.parse("5901234123457")).orElseThrow();
 
         assertNotNull(saved.getId());
         assertEquals("Oat drink", found.getName());
@@ -44,7 +44,7 @@ class ProductPersistenceTests {
     @Test
     void savesAndFindsProductUnits() {
         Product product = new Product("Cheese", "MANUAL", BaseUnit.GRAM);
-        product.setBarcode("5901234123458");
+        product.setBarcode(Barcode.parse("4006381333931"));
         product.addUnit(new ProductUnit("slice", new BigDecimal("20.000")));
         product.addUnit(new ProductUnit("block", new BigDecimal("100.000")));
 
@@ -55,5 +55,17 @@ class ProductPersistenceTests {
         assertEquals(List.of("block", "slice"), units.stream().map(ProductUnit::getName).toList());
         assertEquals(new BigDecimal("20.000"), units.get(1).getAmount());
         assertTrue(units.stream().allMatch(unit -> unit.getProduct().getId().equals(saved.getId())));
+    }
+
+    @Test
+    void persistsUpcAAsCanonicalEan13() {
+        Product product = new Product("Corn flakes", "MANUAL", BaseUnit.GRAM);
+        product.setBarcode(Barcode.parse("036000291452"));
+
+        Product saved = productRepository.saveAndFlush(product);
+        Product found = productRepository.findByBarcode(Barcode.parse("0036000291452")).orElseThrow();
+
+        assertEquals("0036000291452", saved.getBarcode().value());
+        assertEquals(saved.getId(), found.getId());
     }
 }

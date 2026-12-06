@@ -2,6 +2,7 @@ package com.beepbite.product;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -24,8 +25,9 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Convert(converter = BarcodeAttributeConverter.class)
     @Column(unique = true, length = 14)
-    private String barcode;
+    private Barcode barcode;
 
     @Column(nullable = false)
     private String name;
@@ -116,11 +118,11 @@ public class Product {
         return id;
     }
 
-    public String getBarcode() {
+    public Barcode getBarcode() {
         return barcode;
     }
 
-    public void setBarcode(String barcode) {
+    public void setBarcode(Barcode barcode) {
         this.barcode = barcode;
     }
 
