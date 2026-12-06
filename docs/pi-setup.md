@@ -138,7 +138,7 @@ Note: the Rev 1.3 camera has a fixed-focus lens set for distance. For barcodes a
 sudo apt install -y python3-picamera2 --no-install-recommends
 sudo apt install -y python3-gpiozero python3-lgpio libzbar0 python3-venv
 ```
-When you create the scanner's virtual environment later, use `python3 -m venv --system-site-packages` so it can use the `picamera2` installed by apt.
+When you create the hardware service's virtual environment later (after the MVP), use `python3 -m venv --system-site-packages` so it can use the `picamera2` installed by apt.
 
 ## 10. Install Docker
 
@@ -181,4 +181,4 @@ Optional: disable Bluetooth if you do not use it, with `sudo systemctl disable -
 
 ## 12. Next steps
 
-Wire the breadboard following `docs/hardware.md` and run the hardware test scripts there, then continue with the scanner service and the Docker Compose deployment described in `docs/deployment.md`.
+For the MVP, continue with the Docker Compose deployment described in `docs/deployment.md`. Typed barcodes and photo upload need no extra hardware. Wiring and the hardware test scripts (`docs/hardware.md`, `docs/hardware-tests.md`) are for later, once a USB barcode reader or the camera, sensor, LED and buzzer are added.

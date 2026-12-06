@@ -1,20 +1,20 @@
 # Hardware tests
 
-Small scripts that check each part on its own, before the scanner service is built. Run them on the Pi over SSH. Wiring is in `docs/hardware.md` (and in the wiring diagram, `docs/images/beepbite-wiring.svg`). Power the Pi off before changing any wiring.
+Small scripts that check each part on its own. Hardware scanning is parked until after the MVP (typed barcodes and photo upload come first), so these tests record what works for later. The USB barcode reader is the planned first hardware step. Run them on the Pi over SSH. Wiring is in `docs/hardware.md` (and in the wiring diagram, `docs/images/beepbite-wiring.svg`). Power the Pi off before changing any wiring.
 
 Test setup: Raspberry Pi 3B+, Raspberry Pi OS Lite 64-bit (Debian Trixie, kernel 6.18), Camera Module Rev 1.3 (OV5647), HW-201 IR sensor, common-cathode RGB LED module, magnetic buzzer. The libraries used are installed in `docs/pi-setup.md`, section 9.
 
-## Results (4 December 2026)
+## Results (4 to 6 December 2026)
 
 | Part | Result | Notes |
 |---|---|---|
 | RGB LED module | Passed | Red, green, blue, yellow and cyan all lit in turn. Brightness of green and blue at 3.3 V was not measured; see "RGB LED brightness" below |
 | HW-201 IR sensor | Passed | Detected objects and released correctly, LED followed it. Range tuned with the potentiometer |
-| Camera (OV5647) | Blocked | Detected by the Pi, but captures time out. Under-voltage was reported at the same time (`throttled=0x50005`), caused by a weak phone-charger supply. Retest with a proper power supply |
+| Camera (OV5647) | Captures, focus limited | Captures timed out at first, with under-voltage reported (`throttled=0x50005`) on a weak phone-charger supply. Later it captured successfully (power status then not checked). Photos are blurry from 8 to 20 cm and sharp at about 30 cm. Decoder results are still pending, see "Barcode decoding test" |
 | Buzzer | Not tested yet | Needs an NPN transistor, a 1 kilohm resistor and a 1N4148 diode. Script below is untested |
 | Docker | Passed | `hello-world` ran, arm64 image |
 
-Open items: retest the camera with a proper 5 V / 2.5 A supply, test the buzzer circuit, then test barcode decoding with real products.
+Open items (all post-MVP): check `vcgencmd get_throttled` with the new 5 V / 2.5 A supply, test the buzzer circuit, record the zbar and zxing-cpp results on the 30 cm photos, and test a USB barcode reader.
 
 ## RGB LED test
 
@@ -96,8 +96,69 @@ Copy the picture to your computer to look at it (run on your computer):
 scp beepbite:~/test.jpg $HOME\Desktop\test.jpg
 ```
 
-Result on 4 December 2026: the sensor was listed, but captures failed with `Camera frontend has timed out`, while `vcgencmd get_throttled` reported `0x50005` (under-voltage and throttling now). The supply was a phone charger. See `docs/pi-setup.md`, sections 2 and 8, for the diagnosis steps.
+Result on 4 December 2026: the sensor was listed, but captures failed with `Camera frontend has timed out`, while `vcgencmd get_throttled` reported `0x50005` (under-voltage and throttling now). The supply was a phone charger. See `docs/pi-setup.md`, sections 2 and 8, for the diagnosis steps. Later the camera captured successfully.
 
-## Barcode decoding test (not yet run)
+### Focus and distance (4 and 5 December 2026)
 
-Once the camera works, hold real products 10 to 15 cm from the lens and try to decode them. The Rev 1.3 lens is fixed focus and may need refocusing for close range. Exit criterion for release 0: at least 8 of 10 products decode within 3 seconds with a fixed mount.
+Full resolution shots (`rpicam-still -n -t 1500 --width 2592 --height 1944`) of a product barcode at fixed distances:
+
+| Distance | Result |
+|---|---|
+| 8, 12, 15, 20 cm | Blurry, no barcode decoded by zbar |
+| 25 cm | Softer |
+| 30 cm | Sharp, printed digits readable (best) |
+| 40 cm | Sharp, but the barcode is small in the frame |
+
+The Rev 1.3 lens is fixed focus, so the useful range is about 30 cm. That is awkward for holding products, which is one reason the camera is not used in the MVP.
+
+## Barcode decoding test (results pending)
+
+Decode the saved photos with two decoders, on the Pi:
+```bash
+for f in ~/shots2/*.jpg; do echo -n "$f: "; zbarimg --quiet --raw "$f" || echo "no barcode"; done
+
+python3 -m venv --system-site-packages ~/venv
+~/venv/bin/pip install zxing-cpp pillow
+cat > ~/zxtest.py <<'EOF'
+import glob, os
+import zxingcpp
+from PIL import Image
+
+for path in sorted(glob.glob(os.path.expanduser("~/shots*/*.jpg"))):
+    results = zxingcpp.read_barcodes(Image.open(path))
+    out = [(r.format.name, r.text) for r in results] or "no barcode"
+    print(os.path.basename(path), out)
+EOF
+~/venv/bin/python ~/zxtest.py
+```
+Compare the decoded digits with the number printed under the barcode. Results: not recorded yet. Original exit criterion for the camera path: at least 8 of 10 products decode within 3 seconds with a fixed mount, at the working distance of about 30 cm.
+
+## USB barcode reader test (planned)
+
+Plug the reader into a desktop first and scan a product in a text editor: it should type the digits and press Enter. On the Pi, check it appears as a keyboard:
+```bash
+ls /dev/input/by-id/
+```
+Then read it with `evdev` (install with `sudo apt install -y python3-evdev`):
+```python
+from evdev import InputDevice, categorize, ecodes, list_devices
+
+KEYS = {ecodes.KEY_0 + i: str(i) for i in range(10)}
+KEYS[ecodes.KEY_0] = "0"
+for i, k in enumerate(range(ecodes.KEY_1, ecodes.KEY_9 + 1), start=1):
+    KEYS[k] = str(i)
+
+devices = [InputDevice(path) for path in list_devices()]
+dev = next(d for d in devices if "barcode" in d.name.lower() or "scanner" in d.name.lower())
+print("Using", dev.name)
+dev.grab()  # keep the digits out of the console
+code = ""
+for event in dev.read_loop():
+    if event.type == ecodes.EV_KEY and event.value == 1:
+        if event.code == ecodes.KEY_ENTER:
+            print("scanned:", code)
+            code = ""
+        elif event.code in KEYS:
+            code += KEYS[event.code]
+```
+If the device name contains neither "barcode" nor "scanner", pick it by the name printed from `list_devices()`. Expected: the digits of each scanned product appear as one line. This script is untested.
