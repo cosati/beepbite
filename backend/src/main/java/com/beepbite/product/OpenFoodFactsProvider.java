@@ -2,6 +2,8 @@ package com.beepbite.product;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.beepbite.product.exception.ProductProviderException;
+import com.beepbite.product.exception.ProviderUnavailableException;
 import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.Optional;

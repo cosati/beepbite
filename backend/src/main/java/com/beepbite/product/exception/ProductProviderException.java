@@ -1,4 +1,4 @@
-package com.beepbite.product;
+package com.beepbite.product.exception;
 
 public class ProductProviderException extends RuntimeException {
     public ProductProviderException(String message) {
