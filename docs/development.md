@@ -12,4 +12,24 @@ Start PostgreSQL with `docker compose -f deploy/docker-compose.dev.yml up -d` fr
 
 The API connects to `jdbc:postgresql://localhost:5433/beepbite` by default. Override the connection with `DATABASE_URL`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD`.
 
+Product lookup checks the local database before using providers. The provider order is configured with `beepbite.products.provider-order` in `backend/src/main/resources/application.properties`. Open Food Facts requests use the configurable `beepbite.providers.open-food-facts.user-agent` value; set a descriptive User-Agent when deploying. Requests use 3-second connection and 5-second read timeouts, which count as provider failures.
+
+## Adding a product provider
+
+Implement `ProductProvider` as a Spring bean. Give it a stable, unique `name()` and implement `findByBarcode(Barcode)` to return a mapped product or `Optional.empty()` when the provider confirms the barcode is not found. Keep provider-specific response parsing in a mapper, as `OpenFoodFactsProvider` does with `OpenFoodFactsProductMapper`.
+
+Treat a confirmed miss as `Optional.empty()`, not an exception. Throw `ProviderUnavailableException` for transient failures such as timeouts, HTTP 429, or 5xx responses. These count toward that provider's circuit breaker. Throw `ProductProviderException` for invalid responses or other provider errors; these do not trip the circuit breaker, but the lookup continues to the next provider. A miss does not count as a breaker failure.
+
+The lookup service checks the local database first, calls providers in configured order, and saves the first product returned. Do not save products inside the provider. The local-first check also ensures an existing user-edited product is returned instead of being overwritten by provider data.
+
+Register the provider by adding its exact `name()` value to `beepbite.products.provider-order` in `backend/src/main/resources/application.properties`. For example:
+
+```properties
+beepbite.products.provider-order=open-food-facts,example
+```
+
+Each configured name must match an available `ProductProvider`, or application startup fails. `ProductLookupService` obtains a separate circuit breaker from `CircuitBreakerRegistry` for each provider name; no provider-specific breaker bean is needed. The current shared defaults use a 10-call sliding window, at least 5 calls before evaluating the failure rate, a 50% failure threshold, and a 30-second open period. Add provider-specific settings, such as a base URL and descriptive User-Agent, to `application.properties` and wire them into that provider's HTTP client configuration.
+
+Add tests for response mapping and provider status handling using mocked HTTP responses, not live API calls. Also test lookup behavior with stub `ProductProvider` implementations: configured order, local hits, misses versus errors, saving a fetched result, and breaker isolation. See `OpenFoodFactsProviderTests` and `ProductLookupServiceTests` for the existing patterns.
+
 Run backend tests with `.\mvnw.cmd test` from `backend/`. Run frontend tests and a production build with `npm test` and `npm run build` from `frontend/`.
