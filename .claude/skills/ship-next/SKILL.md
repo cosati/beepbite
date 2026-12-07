@@ -12,7 +12,7 @@ Ship exactly one roadmap item, from branch to merge. Read `CLAUDE.md` and `docs/
 3. **Open the PR.** Push the branch and open a pull request with the GitHub tools (or `gh pr create`). The body states the roadmap item, what changed, and how it was tested.
 4. **Review.** Run the project's `/code-review` skill on the PR. Fix every blocker and major finding, push, and review again. Do at most two review rounds. Mention remaining minor findings in a PR comment.
 5. **Resolve comments.** If the PR has review comments (from the review or from the maintainer), address each one with a commit, reply on the thread with what changed, and resolve it when the GitHub tools allow it. If a comment is ambiguous or asks for something outside the roadmap item, do not guess: go to step 7.
-6. **CI and merge.** Run `gh pr checks --watch`. If CI fails, fix and push, at most twice. When CI is green and no blocker or major finding is open, squash-merge with `gh pr merge --squash --delete-branch`. Then run `git checkout main && git pull`, tick the item in `docs/ROADMAP.md` in a small commit on `main` titled `docs: tick roadmap item <n>`, and push it.
+6. **CI and merge.** Tick the item in `docs/ROADMAP.md` as the last commit on the feature branch and push it. Run `gh pr checks --watch`. If CI fails, fix and push, at most twice. When CI is green and no blocker or major finding is open, squash-merge with `gh pr merge --squash --delete-branch`, then run `git checkout main && git pull`.
 7. **If you cannot finish.** Leave the PR open, write what went wrong and what you tried to `docs/BLOCKED.md` on the feature branch (commit it), and stop.
 
 ## Rules
