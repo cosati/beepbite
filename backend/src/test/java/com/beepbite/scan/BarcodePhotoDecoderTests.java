@@ -63,6 +63,20 @@ class BarcodePhotoDecoderTests {
     }
 
     @Test
+    void decodesAnUpsideDownBarcode() throws IOException {
+        BufferedImage upright = barcode("4006381333931", BarcodeFormat.EAN_13, 400);
+        BufferedImage upsideDown = new BufferedImage(upright.getWidth(), upright.getHeight(),
+                BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < upright.getHeight(); y++) {
+            for (int x = 0; x < upright.getWidth(); x++) {
+                upsideDown.setRGB(upright.getWidth() - 1 - x, upright.getHeight() - 1 - y, upright.getRGB(x, y));
+            }
+        }
+
+        assertEquals("4006381333931", decode(png(upsideDown)));
+    }
+
+    @Test
     void findsNothingInAPhotoWithoutABarcode() throws IOException {
         Optional<Barcode> result = decoder.decode(new ByteArrayInputStream(png(blank(800, 600))));
 
