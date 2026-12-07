@@ -252,3 +252,63 @@ Replaces the time, portion and meal label. `consumedAt` and `quantity` are requi
 ### DELETE /api/entries/{id}
 
 HTTP 204. HTTP 404 for an unknown id.
+
+## Targets
+
+A target gives a nutrient an optional minimum and an optional maximum per day, for example protein min 120 g, salt max 5 g, calories 1800 to 2200 kcal. Release 1 has one set of daily targets. Weekday and date overrides, and weekly and monthly targets, come in release 2.
+
+Nutrients are named `CALORIES` (kcal), `PROTEIN`, `FAT`, `CARBOHYDRATES`, `SALT`, `WATER`, `SUGARS`, `SATURATED_FAT` and `FIBER` (all in grams).
+
+### GET /api/targets/daily
+
+Every nutrient, in the order above. `min` and `max` are null where no bound is set.
+
+```json
+[
+  { "nutrient": "CALORIES", "min": 1800.00, "max": 2200.00 },
+  { "nutrient": "PROTEIN", "min": 120.00, "max": null },
+  { "nutrient": "FAT", "min": null, "max": null }
+]
+```
+
+### PUT /api/targets/daily/{nutrient}
+
+Sets the daily target of one nutrient and answers it like a line above.
+
+```json
+{ "min": null, "max": 5 }
+```
+
+| Field | Rules |
+|---|---|
+| `min`, `max` | Optional. 0 to 100000, rounded to 2 decimals. `min` must not be above `max`. Both null (or missing) removes the target |
+
+HTTP 400 for an unknown nutrient name or invalid bounds.
+
+## Summary
+
+### GET /api/summary/daily?date=2026-12-07
+
+What was consumed on one day in the configured zone, against the daily targets. Without `date`, today. HTTP 400 for a date that is not `YYYY-MM-DD`. The totals are computed in SQL from the products' current data, like the entries.
+
+```json
+{
+  "date": "2026-12-07",
+  "entryCount": 3,
+  "nutrients": [
+    { "nutrient": "CALORIES", "consumed": 400.00, "min": 1800.00, "max": 2200.00, "status": "BELOW_MIN", "entriesWithoutValue": 0 },
+    { "nutrient": "PROTEIN", "consumed": 20.00, "min": 120.00, "max": null, "status": "BELOW_MIN", "entriesWithoutValue": 0 },
+    { "nutrient": "SALT", "consumed": 6.20, "min": null, "max": 5.00, "status": "ABOVE_MAX", "entriesWithoutValue": 0 },
+    { "nutrient": "WATER", "consumed": 250.00, "min": null, "max": null, "status": "NO_TARGET", "entriesWithoutValue": 2 }
+  ]
+}
+```
+
+There is one line for every nutrient, in the order of `GET /api/targets/daily`, also on a day without entries (`consumed` is then 0).
+
+| Field | Meaning |
+|---|---|
+| `consumed` | Sum over the day's entries of amount x value per 100 / 100, rounded to 2 decimals at the end. It can differ by a few hundredths from adding up the rounded `nutrients` of the entries |
+| `min`, `max` | The daily target, null where no bound is set |
+| `status` | `NO_TARGET`, `BELOW_MIN`, `IN_RANGE` or `ABOVE_MAX`. A value exactly at a bound is `IN_RANGE` |
+| `entriesWithoutValue` | Entries whose product does not give this nutrient. They add nothing to `consumed`, so the total may be too low. Most scanned products give no water value, for example |
