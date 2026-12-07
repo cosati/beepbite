@@ -294,6 +294,7 @@ What was consumed on one day in the configured zone, against the daily targets. 
 ```json
 {
   "date": "2026-12-07",
+  "timezone": "Europe/Warsaw",
   "entryCount": 3,
   "nutrients": [
     { "nutrient": "CALORIES", "consumed": 400.00, "min": 1800.00, "max": 2200.00, "status": "BELOW_MIN", "entriesWithoutValue": 0 },
@@ -305,6 +306,8 @@ What was consumed on one day in the configured zone, against the daily targets. 
 ```
 
 There is one line for every nutrient, in the order of `GET /api/targets/daily`, also on a day without entries (`consumed` is then 0).
+
+`timezone` is the configured zone (`beepbite.timezone`) that days are counted in. Clients show and edit times in this zone, so an entry appears on the day the backend counts it.
 
 | Field | Meaning |
 |---|---|

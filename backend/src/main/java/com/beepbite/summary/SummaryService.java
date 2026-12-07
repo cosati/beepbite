@@ -37,6 +37,6 @@ public class SummaryService {
                         TargetStatus.of(row.consumed(), row.min(), row.max()),
                         row.entriesWithoutValue()))
                 .toList();
-        return new DailySummary(day, totals.entryCount(), nutrients);
+        return new DailySummary(day, userZone.getId(), totals.entryCount(), nutrients);
     }
 }

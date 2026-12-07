@@ -26,13 +26,14 @@ class SummaryControllerTests {
     @Test
     void answersTheDailySummary() throws Exception {
         LocalDate day = LocalDate.of(2026, 12, 7);
-        when(summaryService.daily(day)).thenReturn(new DailySummary(day, 2, List.of(
+        when(summaryService.daily(day)).thenReturn(new DailySummary(day, "Europe/Warsaw", 2, List.of(
                 new DailySummary.NutrientSummary(Nutrient.SALT, new BigDecimal("6.50"), null,
                         new BigDecimal("5.00"), TargetStatus.ABOVE_MAX, 0))));
 
         mockMvc.perform(get("/api/summary/daily").param("date", "2026-12-07"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.date").value("2026-12-07"))
+                .andExpect(jsonPath("$.timezone").value("Europe/Warsaw"))
                 .andExpect(jsonPath("$.entryCount").value(2))
                 .andExpect(jsonPath("$.nutrients[0].nutrient").value("SALT"))
                 .andExpect(jsonPath("$.nutrients[0].consumed").value(6.5))

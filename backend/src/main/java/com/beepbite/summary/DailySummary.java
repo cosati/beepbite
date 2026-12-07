@@ -5,8 +5,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/** What was consumed on one day, nutrient by nutrient, against the daily targets. */
-public record DailySummary(LocalDate date, long entryCount, List<NutrientSummary> nutrients) {
+/**
+ * What was consumed on one day, nutrient by nutrient, against the daily targets. {@code timezone}
+ * is the configured zone the day is counted in, so clients show times in the same zone.
+ */
+public record DailySummary(LocalDate date, String timezone, long entryCount, List<NutrientSummary> nutrients) {
 
     /**
      * {@code consumed} is in kcal for calories, otherwise in grams. {@code entriesWithoutValue}
