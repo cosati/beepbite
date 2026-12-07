@@ -6,7 +6,7 @@ The backend serves JSON under `/api`. There is no login: the app is for the home
 
 Looks up a barcode. Every input path uses this endpoint: a typed code, a decoded photo, and later the USB reader and the camera. Lookup order is the local database, then the cache of unknown barcodes, then the configured providers (see `docs/development.md`). A product that a provider finds is saved locally.
 
-Release 1 only looks the product up. Logging what you ate is a separate step.
+For now this endpoint only looks the product up. It does not log consumption yet.
 
 ### Request
 
@@ -51,8 +51,10 @@ HTTP 200 for every lookup outcome. The `result` field says what happened.
 |---|---|---|
 | `KNOWN` | The product was already in the local database | set |
 | `NEW` | A provider found it, and it is now saved locally | set |
-| `NOT_FOUND` | No provider knows the barcode. Offer the manual product form | null |
-| `ERROR` | Every provider that was asked failed (timeout, HTTP 429 or 5xx, or an open circuit breaker). Nothing was saved. Try again later | null |
+| `NOT_FOUND` | At least one provider said it does not know the barcode, and none found it. Offer the manual product form | null |
+| `ERROR` | Every provider that was asked failed (timeout, HTTP 429 or 5xx, an invalid response, a product with a different barcode, or an open circuit breaker). Nothing was saved. Try again later | null |
+
+When one provider fails and another says "not found", the answer is `NOT_FOUND`, but the barcode is not cached as unknown, so the next scan asks the providers again.
 
 `barcode` is always the normalized code. Nutrients are per 100 g (`GRAM`) or 100 ml (`MILLILITER`). Salt is in grams. Any nutrient can be null when the source did not give it, and `incomplete` is true when calories, protein, fat or carbohydrates are missing.
 
