@@ -18,21 +18,29 @@ public class ProductLookupService {
     private final ProductRepository productRepository;
     private final List<ProductProvider> providers;
     private final CircuitBreakerRegistry circuitBreakerRegistry;
+    private final UnknownBarcodeCache unknownBarcodeCache;
 
     public ProductLookupService(
             ProductRepository productRepository,
             List<ProductProvider> availableProviders,
             ProductProviderProperties properties,
-            CircuitBreakerRegistry circuitBreakerRegistry) {
+            CircuitBreakerRegistry circuitBreakerRegistry,
+            UnknownBarcodeCache unknownBarcodeCache) {
         this.productRepository = productRepository;
         this.providers = orderProviders(availableProviders, properties.getProviderOrder());
         this.circuitBreakerRegistry = circuitBreakerRegistry;
+        this.unknownBarcodeCache = unknownBarcodeCache;
     }
 
     public ProductLookupResult lookup(Barcode barcode) {
+        // The local database comes before the miss cache, so a product created by hand
+        // is found at once even while its barcode is still cached as unknown.
         Optional<Product> localProduct = productRepository.findByBarcode(barcode);
         if (localProduct.isPresent()) {
             return new ProductLookupResult.Found(localProduct.get(), false);
+        }
+        if (unknownBarcodeCache.isKnownMiss(barcode)) {
+            return new ProductLookupResult.NotFound();
         }
 
         boolean providerReturnedNotFound = false;
@@ -64,6 +72,10 @@ public class ProductLookupService {
             return new ProductLookupResult.Found(productRepository.save(fetchedProduct), true);
         }
 
+        if (providerReturnedNotFound && !providerFailed) {
+            // Cache only when every provider answered. A provider that failed might know the code.
+            unknownBarcodeCache.recordMiss(barcode);
+        }
         if (providerReturnedNotFound || !providerFailed) {
             return new ProductLookupResult.NotFound();
         }

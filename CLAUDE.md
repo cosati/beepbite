@@ -11,7 +11,7 @@ Home-network web app that tracks daily protein, fat, carbohydrates, salt, calori
 
 ## Key rules
 - MVP barcode input is a typed code or a photo upload. Photos are decoded in the backend with ZXing (`POST /api/scans/photo`, limit upload size and downscale before decoding). Validate EAN-13, EAN-8 and UPC-A checksums in the frontend and the backend, and store UPC-A as EAN-13 with a leading 0. Every input path uses the same scan logic and `POST /api/scans` with a `source` field.
-- Product lookup order: local database, then the ordered provider chain. Each provider implements `ProductProvider` and has its own circuit breaker. "Not found" is not a failure. Save every fetched product locally. Never overwrite user-edited products.
+- Product lookup order: local database, then a short-lived in-memory cache of unknown barcodes, then the ordered provider chain. Each provider implements `ProductProvider` and has its own circuit breaker. "Not found" is not a failure. Save every fetched product locally. Never overwrite user-edited products.
 - Nutrients are stored per 100 g or 100 ml. Salt is stored in grams (sodium x 2.5 if only sodium is given).
 - Targets have optional min and max. Weekly and monthly targets default to the sum of daily ones, with an optional override.
 - Timestamps are stored in UTC and shown in the configured timezone.
