@@ -209,7 +209,9 @@ beepbite/
   frontend/     React + TypeScript (Vite)
   scanner/      Python hardware service (created when hardware scanning starts)
   deploy/       docker-compose.yml, nginx.conf, systemd unit, .env.example
-  docs/         hardware, setup, development, deployment, API, ADRs
+  docs/         ROADMAP, WORKFLOW, hardware, setup, development, deployment, API, ADRs
+  scripts/      autopilot.sh, autopilot.ps1
+  .claude/      settings.json, skills/ship-next
   CLAUDE.md
   README.md
   LICENSE
@@ -220,7 +222,7 @@ beepbite/
 1. Create an empty GitHub repository named `beepbite` and clone it on your desktop.
 2. Copy `CLAUDE.md` into the repo root and this file into `docs/PROJECT_PLAN.md`. Commit.
 3. Start Claude Code in the repo folder. Run the first prompt in plan mode so you can review the plan before it writes code.
-4. Work release by release, one vertical slice at a time, committing after each slice. Suggested prompts:
+4. Work release by release, one vertical slice at a time, committing after each slice. The slices are listed in `docs/ROADMAP.md`. You can run them by hand with the prompts below, or let Claude Code ship them one by one with `/ship-next` and `scripts/autopilot.sh` (setup, guardrails and stop conditions are in `docs/WORKFLOW.md`). Start with one item at a time either way. Suggested prompts:
    - Skeleton: "Read CLAUDE.md and docs/PROJECT_PLAN.md. Create the repository skeleton for release 1: backend (Spring Boot, Maven, Java 21, Flyway, Postgres via Docker Compose for local development), frontend (Vite React TypeScript), docs, and a GitHub Actions workflow that builds and tests both."
    - Backend slice: "Implement the product model, units and the Open Food Facts provider behind a ProductProvider interface with a Resilience4j circuit breaker per provider, plus POST /api/scans and POST /api/scans/photo (ZXing decoding, EAN-13, EAN-8 and UPC-A validation). Write tests, including circuit-breaker behavior with a stubbed provider."
    - Frontend slice: "Build the dashboard from the plan with Recharts, mobile-first, and the add-item screen (typed barcode, photo upload, result banners)."
@@ -249,6 +251,7 @@ Postgres writes wear SD cards. Keep `fsync` on, keep the backups in section 2, a
 - `README.md`: what it is, a screenshot, quick start for desktop (fake hardware) and for the Pi.
 - `docs/hardware.md`: BOM, wiring table and diagram, assembly photos, camera focus guide, USB reader notes (all marked post-MVP).
 - `docs/pi-setup.md`: OS image, SSH, Docker install, camera enablement, systemd service.
+- `docs/WORKFLOW.md`: roadmap-driven development with Claude Code (skill, script, branch protection, stop conditions).
 - `docs/development.md`: running locally, tests, fake-hardware mode, adding a provider.
 - `docs/deployment.md`: build, push, update and backup/restore procedures.
 - `docs/api.md`: generated from the OpenAPI spec of the backend.
