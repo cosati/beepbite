@@ -4,6 +4,7 @@ import com.beepbite.common.BadRequestException;
 import com.beepbite.common.ConflictException;
 import com.beepbite.common.NotFoundException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -18,7 +19,8 @@ public class ProductService {
     public static final String WATER_KEY = "WATER";
 
     private static final BigDecimal MAX_CALORIES_PER_100 = new BigDecimal("1000");
-    private static final BigDecimal MAX_GRAMS_PER_100 = new BigDecimal("100");
+    private static final BigDecimal MAX_GRAMS_PER_100_G = new BigDecimal("100");
+    private static final BigDecimal MAX_GRAMS_PER_100_ML = new BigDecimal("200");
     private static final BigDecimal MAX_PORTION = new BigDecimal("100000");
 
     private final ProductRepository productRepository;
@@ -31,20 +33,20 @@ public class ProductService {
 
     @Transactional
     public ProductResponse createManual(ManualProductRequest request) {
-        Product product = new Product(requiredText(request.name(), "name", 255), MANUAL_SOURCE,
-                required(request.baseUnit(), "baseUnit"));
+        BaseUnit baseUnit = required(request.baseUnit(), "baseUnit");
+        Product product = new Product(requiredText(request.name(), "name", 255), MANUAL_SOURCE, baseUnit);
+        // 100 ml of a dense liquid (syrup, honey) can hold more than 100 g of a nutrient.
+        BigDecimal maxGrams = baseUnit == BaseUnit.GRAM ? MAX_GRAMS_PER_100_G : MAX_GRAMS_PER_100_ML;
         product.setBrand(optionalText(request.brand(), "brand", 255));
         product.setCaloriesPer100(nutrient(request.caloriesPer100(), "caloriesPer100", MAX_CALORIES_PER_100));
-        product.setProteinPer100(nutrient(request.proteinPer100(), "proteinPer100", MAX_GRAMS_PER_100));
-        product.setFatPer100(nutrient(request.fatPer100(), "fatPer100", MAX_GRAMS_PER_100));
-        product.setCarbohydratesPer100(
-                nutrient(request.carbohydratesPer100(), "carbohydratesPer100", MAX_GRAMS_PER_100));
-        product.setSaltPer100(nutrient(request.saltPer100(), "saltPer100", MAX_GRAMS_PER_100));
-        product.setWaterPer100(nutrient(request.waterPer100(), "waterPer100", MAX_GRAMS_PER_100));
-        product.setSugarsPer100(nutrient(request.sugarsPer100(), "sugarsPer100", MAX_GRAMS_PER_100));
-        product.setSaturatedFatPer100(
-                nutrient(request.saturatedFatPer100(), "saturatedFatPer100", MAX_GRAMS_PER_100));
-        product.setFiberPer100(nutrient(request.fiberPer100(), "fiberPer100", MAX_GRAMS_PER_100));
+        product.setProteinPer100(nutrient(request.proteinPer100(), "proteinPer100", maxGrams));
+        product.setFatPer100(nutrient(request.fatPer100(), "fatPer100", maxGrams));
+        product.setCarbohydratesPer100(nutrient(request.carbohydratesPer100(), "carbohydratesPer100", maxGrams));
+        product.setSaltPer100(nutrient(request.saltPer100(), "saltPer100", maxGrams));
+        product.setWaterPer100(nutrient(request.waterPer100(), "waterPer100", maxGrams));
+        product.setSugarsPer100(nutrient(request.sugarsPer100(), "sugarsPer100", maxGrams));
+        product.setSaturatedFatPer100(nutrient(request.saturatedFatPer100(), "saturatedFatPer100", maxGrams));
+        product.setFiberPer100(nutrient(request.fiberPer100(), "fiberPer100", maxGrams));
         product.setServingSize(request.servingSize() == null ? null : portion(request.servingSize(), "servingSize"));
         product.setUserEdited(true);
         product.refreshIncomplete();
@@ -125,10 +127,12 @@ public class ProductService {
     }
 
     private static BigDecimal portion(BigDecimal value, String field) {
-        if (value.signum() <= 0 || value.compareTo(MAX_PORTION) > 0) {
-            throw new BadRequestException(field + " must be above 0 and at most " + MAX_PORTION.toPlainString());
+        // The database keeps 3 decimals. Round first, so 0.0004 is refused instead of stored as 0.
+        BigDecimal rounded = value.setScale(3, RoundingMode.HALF_UP);
+        if (rounded.signum() <= 0 || rounded.compareTo(MAX_PORTION) > 0) {
+            throw new BadRequestException(field + " must be at least 0.001 and at most " + MAX_PORTION.toPlainString());
         }
-        return value;
+        return rounded;
     }
 
     private static <T> T required(T value, String field) {

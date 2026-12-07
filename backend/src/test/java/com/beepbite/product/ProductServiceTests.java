@@ -50,7 +50,7 @@ class ProductServiceTests {
         assertFalse(product.incomplete());
         assertNull(product.barcode());
         assertEquals(List.of("slice", "block"), product.units().stream().map(ProductResponse.Unit::name).toList());
-        assertEquals(new BigDecimal("30"), product.servingSize());
+        assertEquals(new BigDecimal("30.000"), product.servingSize());
     }
 
     @Test
@@ -98,7 +98,30 @@ class ProductServiceTests {
                         new ManualProductRequest.Unit("slice ", BigDecimal.ONE))),
                 "Unit name \"slice\" is used twice");
         assertBadRequest(request("Empty unit", null, List.of(new ManualProductRequest.Unit("cup", BigDecimal.ZERO))),
-                "unit amount must be above 0 and at most 100000");
+                "unit amount must be at least 0.001 and at most 100000");
+        assertBadRequest(request("Tiny unit", null,
+                        List.of(new ManualProductRequest.Unit("grain", new BigDecimal("0.0004")))),
+                "unit amount must be at least 0.001 and at most 100000");
+    }
+
+    @Test
+    void roundsUnitAmountsToThreeDecimals() {
+        ProductResponse product = service.createManual(request("Pills", null,
+                List.of(new ManualProductRequest.Unit("pill", new BigDecimal("0.12345")))));
+
+        assertEquals(new BigDecimal("0.123"), product.units().get(0).amount());
+    }
+
+    @Test
+    void allowsMoreThan100GramsPer100MlForDenseLiquids() {
+        ManualProductRequest syrup = new ManualProductRequest("Syrup", null, null, BaseUnit.MILLILITER,
+                new BigDecimal("420"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("110"),
+                null, null, new BigDecimal("105"), null, null, null, null);
+        ManualProductRequest solid = new ManualProductRequest("Sugar", null, null, BaseUnit.GRAM,
+                null, null, null, new BigDecimal("110"), null, null, null, null, null, null, null);
+
+        assertEquals(new BigDecimal("110"), service.createManual(syrup).carbohydratesPer100());
+        assertBadRequest(solid, "carbohydratesPer100 must be between 0 and 100");
     }
 
     @Test

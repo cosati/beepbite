@@ -137,9 +137,9 @@ Creates a product by hand, for example after a scan answered `NOT_FOUND`. It is 
 | `brand` | no | At most 255 characters |
 | `barcode` | no | Validated and normalized like `POST /api/scans`. A barcode that another product has gives 409. Creating the product also clears the barcode from the cache of unknown barcodes |
 | `caloriesPer100` | no | 0 to 1000 |
-| other nutrients | no | 0 to 100 |
+| other nutrients | no | 0 to 100 for `GRAM`, 0 to 200 for `MILLILITER` (dense liquids such as syrup) |
 | `servingSize` | no | In g or ml, above 0 and at most 100000 |
-| `units` | no | Named portions in g or ml (above 0, at most 100000). Names are at most 100 characters and unique, ignoring case |
+| `units` | no | Named portions in g or ml (rounded to 3 decimals, at least 0.001, at most 100000). Names are at most 100 characters and unique, ignoring case |
 
 The product is marked `incomplete` when calories, protein, fat or carbohydrates are missing. The answer is HTTP 201 with the product, as below.
 
@@ -180,7 +180,7 @@ The built-in water product (source `BUILTIN`, per 100 ml: water 100, everything 
 
 ### GET /api/products/{id}/default-portion
 
-The portion to offer for a new entry: the quantity and unit of the last entry added for this product, else one serving (`servingSize` in g or ml), else 100 g or ml.
+The portion to offer for a new entry: the quantity and unit of the entry most recently added for this product (by when it was added, not by `consumedAt`), else one serving (`servingSize` in g or ml), else 100 g or ml.
 
 ```json
 { "quantity": 2, "unitId": 31, "unitName": "slice", "amount": 40.000 }
