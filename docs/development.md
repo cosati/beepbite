@@ -24,7 +24,7 @@ Consumption entries store the quantity, the optional unit and the amount in g or
 
 Services throw `BadRequestException`, `NotFoundException` or `ConflictException` (package `com.beepbite.common`) for 400, 404 and 409. With `server.error.include-message=always` the message reaches the client.
 
-`ConsumptionApiIntegrationTests` starts the whole application on a random port and needs the dev PostgreSQL, like `ProductPersistenceTests` and `BeepBiteApplicationTests`. The other tests run without a database.
+`ConsumptionApiIntegrationTests` and `SummaryApiIntegrationTests` start the whole application on a random port and need the dev PostgreSQL, like `ProductPersistenceTests` and `BeepBiteApplicationTests`. `SummaryApiIntegrationTests` runs the summary SQL. It writes entries on a random day before 2000, deletes them afterwards and puts the daily targets back. The other tests run without a database.
 
 The endpoints are described in `docs/api.md`.
 
