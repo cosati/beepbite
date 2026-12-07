@@ -60,7 +60,7 @@ When one provider fails and another says "not found", the answer is `NOT_FOUND`,
 
 ### Errors
 
-HTTP 400 when the body is not valid JSON, the barcode is missing, has the wrong length, contains non-digits or has a wrong check digit, or `source` is missing or not one of the values above. HTTP 415 when the request is not sent as `application/json`.
+HTTP 400 when the body is not valid JSON, the barcode is missing, has the wrong length, contains non-digits or has a wrong check digit, or `source` is missing or not one of the values above.
 
 ## POST /api/scans/photo
 

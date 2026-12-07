@@ -28,7 +28,7 @@ public class ScanController {
         this.photoMaxSize = photoMaxSize;
     }
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping
     public ScanResponse scan(@RequestBody ScanRequest request) {
         if (request.source() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "source is required");

@@ -6,6 +6,7 @@ import static com.beepbite.scan.SampleBarcodeImages.jpeg;
 import static com.beepbite.scan.SampleBarcodeImages.photo;
 import static com.beepbite.scan.SampleBarcodeImages.png;
 import static com.beepbite.scan.SampleBarcodeImages.pngHeaderOnly;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -102,8 +103,20 @@ class BarcodePhotoDecoderTests {
     void refusesImagesThatClaimHugeDimensions() {
         byte[] bomb = pngHeaderOnly(20_000, 20_000);
 
-        assertThrows(BarcodePhotoDecoder.UnreadableImageException.class,
+        BarcodePhotoDecoder.UnreadableImageException exception = assertThrows(
+                BarcodePhotoDecoder.UnreadableImageException.class,
                 () -> decoder.decode(new ByteArrayInputStream(bomb)));
+        assertEquals("The image is larger than 50 megapixels", exception.getMessage());
+    }
+
+    @Test
+    void rotatesPixelsClockwise() {
+        // 3 wide, 2 high:  1 2 3      turned:  4 1
+        //                  4 5 6               5 2
+        //                                      6 3
+        int[] rotated = BarcodePhotoDecoder.rotateQuarterTurn(new int[] {1, 2, 3, 4, 5, 6}, 3, 2);
+
+        assertArrayEquals(new int[] {4, 1, 5, 2, 6, 3}, rotated);
     }
 
     private String decode(byte[] image) throws IOException {
