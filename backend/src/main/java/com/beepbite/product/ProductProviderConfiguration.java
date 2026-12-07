@@ -3,6 +3,7 @@ package com.beepbite.product;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import com.beepbite.product.exception.ProviderUnavailableException;
+import java.time.Clock;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,11 @@ public class ProductProviderConfiguration {
                 .defaultHeader(HttpHeaders.USER_AGENT, userAgent)
                 .requestFactory(requestFactory)
                 .build();
+    }
+
+    @Bean
+    UnknownBarcodeCache unknownBarcodeCache(ProductProviderProperties properties) {
+        return new UnknownBarcodeCache(properties.getUnknownBarcodeTtl(), Clock.systemUTC());
     }
 
     @Bean
