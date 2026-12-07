@@ -7,7 +7,7 @@ Ship exactly one roadmap item, from branch to merge. Read `CLAUDE.md` and `docs/
 
 ## Steps
 
-1. **Pick the item.** Run `git checkout main && git pull`. The working tree must be clean, otherwise stop with `RESULT: BLOCKED`. Take the first unchecked item in the **Active** section of `docs/ROADMAP.md`. If there is none, print `RESULT: COMPLETE` and stop.
+1. **Pick the item.** Run `git checkout main && git pull`. The working tree must be clean, otherwise stop with `RESULT: BLOCKED`. Take the first unchecked item in the **Active** section of `docs/ROADMAP.md`. Before creating anything, check for existing work on that item: `gh pr list --state open`, `git branch -a`, and the code itself. If an open PR or a `feat/` branch for this item exists, check it out and continue from the first step that is not done yet (read `docs/BLOCKED.md` if it exists, and the PR comments). Implement only what is missing. Do not open a second PR for the same item. If there is none, print `RESULT: COMPLETE` and stop.  
 2. **Branch and build.** Create `feat/<short-name>`. Implement the item in small commits, with tests and the doc updates that `CLAUDE.md` requires. Run the full tests locally (`cd backend && ./mvnw test`, `cd frontend && npm test`, as far as those exist yet) until they pass.
 3. **Open the PR.** Push the branch and open a pull request with the GitHub tools (or `gh pr create`). The body states the roadmap item, what changed, and how it was tested.
 4. **Review.** Run the project's `/code-review` skill on the PR. Fix every blocker and major finding, push, and review again. Do at most two review rounds. Mention remaining minor findings in a PR comment.
