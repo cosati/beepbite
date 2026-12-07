@@ -46,10 +46,7 @@ public class OpenFoodFactsProductMapper {
         product.setSaturatedFatPer100(
                 select(nutriments.saturatedFatPer100g(), nutriments.saturatedFatPer100ml(), baseUnit));
         product.setFiberPer100(select(nutriments.fiberPer100g(), nutriments.fiberPer100ml(), baseUnit));
-        product.setIncomplete(product.getCaloriesPer100() == null
-                || product.getProteinPer100() == null
-                || product.getFatPer100() == null
-                || product.getCarbohydratesPer100() == null);
+        product.refreshIncomplete();
         return product;
     }
 

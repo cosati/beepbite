@@ -1,0 +1,120 @@
+package com.beepbite.product;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.beepbite.common.BadRequestException;
+import com.beepbite.common.ConflictException;
+import com.beepbite.common.NotFoundException;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ProductServiceTests {
+    private final ProductRepository productRepository = mock(ProductRepository.class);
+    private final UnknownBarcodeCache unknownBarcodeCache =
+            new UnknownBarcodeCache(Duration.ofHours(1), Clock.systemUTC());
+    private final ProductService service = new ProductService(productRepository, unknownBarcodeCache);
+
+    @BeforeEach
+    void saveReturnsTheProduct() {
+        when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(productRepository.findByBarcode(any())).thenReturn(Optional.empty());
+    }
+
+    @Test
+    void createsAManualUserEditedProductWithUnits() {
+        ProductResponse product = service.createManual(new ManualProductRequest(
+                "  Cheese ", "Dairy Farm", null, BaseUnit.GRAM,
+                new BigDecimal("350"), new BigDecimal("25"), new BigDecimal("27"), new BigDecimal("1.5"),
+                new BigDecimal("1.8"), null, null, null, null,
+                new BigDecimal("30"),
+                List.of(new ManualProductRequest.Unit("slice", new BigDecimal("20")),
+                        new ManualProductRequest.Unit("block", new BigDecimal("200")))));
+
+        assertEquals("Cheese", product.name());
+        assertEquals("MANUAL", product.source());
+        assertTrue(product.userEdited());
+        assertFalse(product.incomplete());
+        assertNull(product.barcode());
+        assertEquals(List.of("slice", "block"), product.units().stream().map(ProductResponse.Unit::name).toList());
+        assertEquals(new BigDecimal("30"), product.servingSize());
+    }
+
+    @Test
+    void marksAProductWithoutCoreNutrientsIncomplete() {
+        ProductResponse product = service.createManual(request("Mystery", null, null));
+
+        assertTrue(product.incomplete());
+    }
+
+    @Test
+    void normalizesTheBarcodeAndClearsItsCachedMiss() {
+        Barcode barcode = Barcode.parse("0036000291452");
+        unknownBarcodeCache.recordMiss(barcode);
+
+        ProductResponse product = service.createManual(request("Corn flakes", "036000291452", null));
+
+        assertEquals("0036000291452", product.barcode());
+        assertFalse(unknownBarcodeCache.isKnownMiss(barcode));
+    }
+
+    @Test
+    void refusesABarcodeThatIsAlreadyUsed() {
+        Barcode barcode = Barcode.parse("4006381333931");
+        when(productRepository.findByBarcode(barcode))
+                .thenReturn(Optional.of(new Product("Other", "OPENFOODFACTS", BaseUnit.GRAM)));
+
+        assertThrows(ConflictException.class, () -> service.createManual(request("Copy", "4006381333931", null)));
+        verify(productRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void refusesInvalidInput() {
+        assertBadRequest(request(" ", null, null), "name is required");
+        assertBadRequest(request("Bad code", "4006381333932", null), "Barcode has an invalid check digit");
+        assertBadRequest(new ManualProductRequest("No unit", null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null), "baseUnit is required");
+        assertBadRequest(new ManualProductRequest("Negative", null, null, BaseUnit.GRAM, null,
+                new BigDecimal("-1"), null, null, null, null, null, null, null, null, null),
+                "proteinPer100 must be between 0 and 100");
+        assertBadRequest(new ManualProductRequest("Too rich", null, null, BaseUnit.GRAM, new BigDecimal("1200"),
+                null, null, null, null, null, null, null, null, null, null),
+                "caloriesPer100 must be between 0 and 1000");
+        assertBadRequest(request("Twice", null, List.of(
+                        new ManualProductRequest.Unit("Slice", BigDecimal.TEN),
+                        new ManualProductRequest.Unit("slice ", BigDecimal.ONE))),
+                "Unit name \"slice\" is used twice");
+        assertBadRequest(request("Empty unit", null, List.of(new ManualProductRequest.Unit("cup", BigDecimal.ZERO))),
+                "unit amount must be above 0 and at most 100000");
+    }
+
+    @Test
+    void answersNotFoundForAnUnknownProduct() {
+        when(productRepository.findById(42L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> service.get(42L));
+    }
+
+    private void assertBadRequest(ManualProductRequest request, String message) {
+        BadRequestException exception = assertThrows(BadRequestException.class, () -> service.createManual(request));
+        assertEquals(message, exception.getMessage());
+    }
+
+    private static ManualProductRequest request(String name, String barcode, List<ManualProductRequest.Unit> units) {
+        return new ManualProductRequest(name, null, barcode, BaseUnit.GRAM,
+                null, null, null, null, null, null, null, null, null, null, units);
+    }
+}
