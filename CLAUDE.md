@@ -30,7 +30,7 @@ Home-network web app that tracks daily protein, fat, carbohydrates, salt, calori
 - The skill `/ship-next` (see `docs/WORKFLOW.md`) ships one item: branch, implement with tests and docs, open a PR, run `/code-review`, resolve comments, wait for CI, squash-merge, tick the roadmap item.
 - Never merge with failing CI, an open blocker or major finding, or an unresolved ambiguous comment. Stop instead, leave the PR open and write `docs/BLOCKED.md`.
 - Do not edit `.github/workflows/` or `deploy/` unless the roadmap item names them.
-- Never force-push and never work directly on `main`, except to tick a roadmap item after a merge.
+- Never force-push and never commit directly to main.
 
 ## Commands (fill in as they are created)
 - Backend tests: `cd backend && ./mvnw test`
