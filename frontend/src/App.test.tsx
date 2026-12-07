@@ -34,6 +34,9 @@ describe('Dashboard', () => {
     expect(within(legend).getByText('41% (600 kcal)')).toBeInTheDocument()
     expect(within(legend).getByText('31% (450 kcal)')).toBeInTheDocument()
 
+    // 07:30 UTC is 08:30 in the configured zone (Europe/Warsaw), whatever the browser's zone.
+    expect(screen.getByText('08:30')).toBeInTheDocument()
+    expect(screen.getByText('Monday 7 December')).toBeInTheDocument()
     expect(screen.getByText('Cheese')).toBeInTheDocument()
     expect(screen.getByText('2 slice (40 g)')).toBeInTheDocument()
     expect(screen.getByText('140 kcal')).toBeInTheDocument()
@@ -100,7 +103,8 @@ describe('Dashboard', () => {
 
     await waitFor(() => expect(updates).toHaveLength(1))
     expect(updates[0]).toEqual({
-      consumedAt: new Date('2026-12-07T09:15').toISOString(),
+      // 09:15 in Warsaw (UTC+1 in December).
+      consumedAt: '2026-12-07T08:15:00.000Z',
       quantity: 1,
       unitId: 32,
       mealLabel: 'breakfast',
@@ -126,6 +130,39 @@ describe('Dashboard', () => {
     render(<App />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Request failed (HTTP 500)')
+  })
+
+  it('opens the editor with the time in the configured zone', async () => {
+    mockApi(BASE_ROUTES)
+    render(<App />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Cheese' }))
+
+    expect(screen.getByLabelText('Time')).toHaveValue('2026-12-07T08:30')
+  })
+
+  it('retries when the first load failed and the error is dismissed', async () => {
+    let summaryCalls = 0
+    mockApi({
+      ...BASE_ROUTES,
+      'GET /api/summary/daily': () => {
+        summaryCalls++
+        return summaryCalls === 1 ? { status: 503, body: { message: 'Database is starting' } } : { body: SUMMARY }
+      },
+    })
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Database is starting')
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss and retry' }))
+
+    expect(await screen.findByRole('progressbar', { name: 'Protein' })).toBeInTheDocument()
+  })
+
+  it('says so when the water product cannot be loaded', async () => {
+    mockApi({ ...BASE_ROUTES, 'GET /api/products/water': () => ({ status: 500 }) })
+    render(<App />)
+
+    expect(await screen.findByText('Water quick-add is not available right now.')).toBeInTheDocument()
   })
 
   it('shows empty states on a day without entries', async () => {

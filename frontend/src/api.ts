@@ -24,6 +24,8 @@ export interface NutrientSummary {
 
 export interface DailySummary {
   date: string
+  /** The zone days are counted in, such as "Europe/Warsaw". Show times in it. */
+  timezone: string
   entryCount: number
   nutrients: NutrientSummary[]
 }
@@ -53,10 +55,12 @@ export interface EntryNutrients {
   water: number | null
 }
 
+export type ProductSummary = Omit<Product, 'units'>
+
 export interface Entry {
   id: number
   consumedAt: string
-  product: { id: number; name: string; brand: string | null; baseUnit: BaseUnit }
+  product: ProductSummary
   quantity: number
   unit: Unit | null
   amount: number
@@ -81,11 +85,17 @@ export class ApiError extends Error {
   }
 }
 
+/** The message of a caught error, or the fallback. */
+export function messageOf(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
-  })
+  const headers = new Headers(init?.headers)
+  if (init?.body) {
+    headers.set('Content-Type', 'application/json')
+  }
+  const response = await fetch(path, { ...init, headers })
   if (!response.ok) {
     let message = `Request failed (HTTP ${response.status})`
     try {

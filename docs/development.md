@@ -41,9 +41,9 @@ The app is mobile-first: one column on phones, two columns from 760 px wide. The
 | `src/components/ProgressBars.tsx` | Calories, protein, fat, carbohydrates, salt and water against the daily targets. The bar is full at the max, or at the min when there is no max, and a tick marks the min when both are set. It notes entries whose product lacks the nutrient |
 | `src/components/MacroDonut.tsx` | Calories from protein (4 kcal/g), carbohydrates (4 kcal/g) and fat (9 kcal/g), as a Recharts donut with a text legend |
 | `src/components/EntryList.tsx` | Today's entries with edit (time, quantity, unit) and delete. Editing keeps the meal label |
-| `src/components/WaterQuickAdd.tsx` | One button per unit of the built-in water product |
+| `src/components/WaterQuickAdd.tsx` | One button per unit of the built-in water product. Water is shown in ml (1 g of water is 1 ml) |
 
-Times are shown and edited in the browser's time zone. The backend counts days in `beepbite.timezone`, so set it to the zone your phones and computers use (default `Europe/Warsaw`).
+Times are shown and edited in the configured zone, not the browser's. The daily summary answers it as `timezone` (from `beepbite.timezone`), and `src/format.ts` converts with `Intl.DateTimeFormat`, including summer time, so an entry always appears on the day the backend counts it.
 
 Tests use Vitest and Testing Library with a fake `fetch` (`src/test-api.ts`), so they need no backend.
 

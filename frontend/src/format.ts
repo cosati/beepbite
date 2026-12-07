@@ -15,8 +15,12 @@ export const NUTRIENT_LABELS: Record<Nutrient, string> = {
   FIBER: 'Fiber',
 }
 
+/** Calories in kcal, water in ml (1 g of water is 1 ml), everything else in g. */
 export function nutrientUnit(nutrient: Nutrient): string {
-  return nutrient === 'CALORIES' ? 'kcal' : 'g'
+  if (nutrient === 'CALORIES') {
+    return 'kcal'
+  }
+  return nutrient === 'WATER' ? 'ml' : 'g'
 }
 
 /** A number with at most `digits` decimals, without trailing zeros. */
@@ -37,22 +41,68 @@ export function formatPortion(entry: Entry): string {
   return `${formatNumber(entry.quantity, 3)} ${symbol}`
 }
 
-/** Time of day in the browser's zone, such as "07:30". */
-export function formatTime(instant: string): string {
-  return new Date(instant).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+// Times are shown and edited in the configured zone (`timezone` of the daily summary), not the
+// browser's, so an entry appears on the day the backend counts it.
+
+/** Wall-clock fields of an instant in a zone. */
+function wallClock(epochMillis: number, zone: string) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(new Date(epochMillis))
+  const field = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '00'
+  return {
+    year: field('year'),
+    month: field('month'),
+    day: field('day'),
+    hour: field('hour'),
+    minute: field('minute'),
+    second: field('second'),
+  }
 }
 
-/** The value for an `<input type="datetime-local">`, in the browser's zone. */
-export function toLocalInput(instant: string): string {
-  const date = new Date(instant)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
-    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
-  )
+/** How far the zone's wall clock is ahead of UTC at an instant, in milliseconds. */
+function zoneOffset(epochMillis: number, zone: string): number {
+  const wall = wallClock(epochMillis, zone)
+  const wallAsUtc = Date.UTC(+wall.year, +wall.month - 1, +wall.day, +wall.hour, +wall.minute, +wall.second)
+  return wallAsUtc - Math.floor(epochMillis / 1000) * 1000
 }
 
-/** Back from an `<input type="datetime-local">` value to a UTC instant. */
-export function fromLocalInput(value: string): string {
-  return new Date(value).toISOString()
+/** Time of day in the zone, such as "07:30". */
+export function formatTime(instant: string, zone: string): string {
+  const wall = wallClock(Date.parse(instant), zone)
+  return `${wall.hour}:${wall.minute}`
+}
+
+/** The value for an `<input type="datetime-local">`, in the zone. */
+export function toLocalInput(instant: string, zone: string): string {
+  const wall = wallClock(Date.parse(instant), zone)
+  return `${wall.year}-${wall.month}-${wall.day}T${wall.hour}:${wall.minute}`
+}
+
+/** Back from an `<input type="datetime-local">` value in the zone to a UTC instant. */
+export function fromLocalInput(value: string, zone: string): string {
+  const [date, time] = value.split('T')
+  const [year, month, day] = date.split('-').map(Number)
+  const [hour, minute] = time.split(':').map(Number)
+  const wallAsUtc = Date.UTC(year, month - 1, day, hour, minute)
+  // The offset depends on the instant (summer time), so correct the first guess once.
+  const guess = wallAsUtc - zoneOffset(wallAsUtc, zone)
+  return new Date(wallAsUtc - zoneOffset(guess, zone)).toISOString()
+}
+
+/** A calendar date such as "Monday 7 December". */
+export function formatDay(date: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
 }

@@ -34,6 +34,7 @@ Home-network web app that tracks daily protein, fat, carbohydrates, salt, calori
 
 ## Commands (fill in as they are created)
 - Backend tests: `cd backend && ./mvnw test`
-- Frontend dev: `cd frontend && npm run dev`
+- Frontend dev: `cd frontend && npm run dev` (proxies `/api` to the backend on port 8080)
+- Frontend tests and build: `cd frontend && npm test && npm run build`
 - Scanner (post-MVP, fake hardware): `cd scanner && python -m scanner --fake`
 - Local stack: `docker compose -f deploy/docker-compose.dev.yml up`

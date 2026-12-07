@@ -1,14 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, type Entry, type Unit } from '../api.ts'
+import { api, messageOf, type Entry, type Unit } from '../api.ts'
 import { baseUnitSymbol, formatNumber, formatPortion, formatTime, fromLocalInput, toLocalInput } from '../format.ts'
 
 interface Props {
   entries: Entry[]
+  /** The configured zone that times are shown and edited in. */
+  zone: string
   onChanged: () => void
   onError: (message: string) => void
 }
 
-export function EntryList({ entries, onChanged, onError }: Props) {
+export function EntryList({ entries, zone, onChanged, onError }: Props) {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
 
@@ -25,7 +27,7 @@ export function EntryList({ entries, onChanged, onError }: Props) {
       await api.deleteEntry(entry.id)
       onChanged()
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Could not delete the entry')
+      onError(messageOf(error, 'Could not delete the entry'))
     } finally {
       setBusyId(null)
     }
@@ -38,6 +40,7 @@ export function EntryList({ entries, onChanged, onError }: Props) {
           <li key={entry.id} className="entry editing">
             <EntryEditor
               entry={entry}
+              zone={zone}
               onCancel={() => setEditingId(null)}
               onSaved={() => {
                 setEditingId(null)
@@ -48,7 +51,7 @@ export function EntryList({ entries, onChanged, onError }: Props) {
           </li>
         ) : (
           <li key={entry.id} className="entry">
-            <time dateTime={entry.consumedAt}>{formatTime(entry.consumedAt)}</time>
+            <time dateTime={entry.consumedAt}>{formatTime(entry.consumedAt, zone)}</time>
             <div className="entry-main">
               <span className="entry-name">{entry.product.name}</span>
               <span className="entry-portion">{formatPortion(entry)}</span>
@@ -75,14 +78,15 @@ export function EntryList({ entries, onChanged, onError }: Props) {
 
 interface EditorProps {
   entry: Entry
+  zone: string
   onCancel: () => void
   onSaved: () => void
   onError: (message: string) => void
 }
 
 /** Edits the time and portion of an entry. The meal label is kept as it is. */
-function EntryEditor({ entry, onCancel, onSaved, onError }: EditorProps) {
-  const [time, setTime] = useState(toLocalInput(entry.consumedAt))
+function EntryEditor({ entry, zone, onCancel, onSaved, onError }: EditorProps) {
+  const [time, setTime] = useState(toLocalInput(entry.consumedAt, zone))
   const [quantity, setQuantity] = useState(String(entry.quantity))
   const [unitId, setUnitId] = useState<string>(entry.unit ? String(entry.unit.id) : '')
   const [units, setUnits] = useState<Unit[]>(entry.unit ? [entry.unit] : [])
@@ -114,14 +118,14 @@ function EntryEditor({ entry, onCancel, onSaved, onError }: EditorProps) {
     setSaving(true)
     try {
       await api.updateEntry(entry.id, {
-        consumedAt: fromLocalInput(time),
+        consumedAt: fromLocalInput(time, zone),
         quantity: amount,
         unitId: unitId ? Number(unitId) : null,
         mealLabel: entry.mealLabel,
       })
       onSaved()
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Could not save the entry')
+      onError(messageOf(error, 'Could not save the entry'))
     } finally {
       setSaving(false)
     }

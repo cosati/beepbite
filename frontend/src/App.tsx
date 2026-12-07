@@ -1,18 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
-import { api, type DailySummary, type Entry, type Product } from './api.ts'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api, messageOf, type DailySummary, type Entry, type Product } from './api.ts'
 import { EntryList } from './components/EntryList.tsx'
 import { MacroDonut } from './components/MacroDonut.tsx'
 import { ProgressBars } from './components/ProgressBars.tsx'
 import { WaterQuickAdd } from './components/WaterQuickAdd.tsx'
-
-function formatDay(date: string): string {
-  // Noon avoids a date shift in any zone.
-  return new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
-}
+import { formatDay } from './format.ts'
 
 /** Today's dashboard: progress against targets, calories by macro, entries and water quick-add. */
 function App() {
@@ -20,15 +12,22 @@ function App() {
   const [entries, setEntries] = useState<Entry[]>([])
   const [water, setWater] = useState<Product | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Only the latest load may update the screen, so a slow older answer cannot overwrite a newer one.
+  const latestLoad = useRef(0)
 
   const load = useCallback(async () => {
+    const loadNumber = ++latestLoad.current
     try {
       const [nextSummary, nextEntries] = await Promise.all([api.dailySummary(), api.todaysEntries()])
-      setSummary(nextSummary)
-      setEntries(nextEntries)
-      setError(null)
+      if (loadNumber === latestLoad.current) {
+        setSummary(nextSummary)
+        setEntries(nextEntries)
+        setError(null)
+      }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not load today')
+      if (loadNumber === latestLoad.current) {
+        setError(messageOf(caught, 'Could not load today'))
+      }
     }
   }, [])
 
@@ -42,8 +41,20 @@ function App() {
       }
     }
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      // Ignore answers that arrive after unmounting.
+      latestLoad.current++
+    }
   }, [load])
+
+  function dismissError() {
+    setError(null)
+    if (!summary) {
+      // Nothing is shown yet, so try loading again instead of waiting forever.
+      load()
+    }
+  }
 
   return (
     <main>
@@ -55,7 +66,7 @@ function App() {
       {error && (
         <div className="banner error" role="alert">
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} aria-label="Dismiss">
+          <button type="button" onClick={dismissError} aria-label={summary ? 'Dismiss' : 'Dismiss and retry'}>
             ×
           </button>
         </div>
@@ -84,7 +95,7 @@ function App() {
             <h2 id="entries-title">
               Entries <span className="count">{summary.entryCount}</span>
             </h2>
-            <EntryList entries={entries} onChanged={load} onError={setError} />
+            <EntryList entries={entries} zone={summary.timezone} onChanged={load} onError={setError} />
           </section>
         </div>
       )}

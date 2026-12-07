@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { api, type Product } from '../api.ts'
-import { formatNumber } from '../format.ts'
+import { api, messageOf, type Product } from '../api.ts'
+import { baseUnitSymbol, formatNumber } from '../format.ts'
 
 interface Props {
+  /** The built-in water product, null while it loads or when it could not be loaded. */
   water: Product | null
   onAdded: () => void
   onError: (message: string) => void
@@ -13,26 +14,27 @@ export function WaterQuickAdd({ water, onAdded, onError }: Props) {
   const [busy, setBusy] = useState(false)
 
   if (!water) {
-    return null
+    return <p className="empty">Water quick-add is not available right now.</p>
   }
 
-  async function add(unitId: number) {
+  async function add(productId: number, unitId: number) {
     setBusy(true)
     try {
-      await api.addEntry(water!.id, unitId)
+      await api.addEntry(productId, unitId)
       onAdded()
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Could not add water')
+      onError(messageOf(error, 'Could not add water'))
     } finally {
       setBusy(false)
     }
   }
 
+  const symbol = baseUnitSymbol(water.baseUnit)
   return (
     <div className="water-buttons">
       {water.units.map((unit) => (
-        <button key={unit.id} type="button" disabled={busy} onClick={() => add(unit.id)}>
-          + {unit.name} ({formatNumber(unit.amount, 0)} ml)
+        <button key={unit.id} type="button" disabled={busy} onClick={() => add(water.id, unit.id)}>
+          + {unit.name} ({formatNumber(unit.amount, 0)} {symbol})
         </button>
       ))}
     </div>

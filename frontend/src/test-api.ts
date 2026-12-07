@@ -9,6 +9,7 @@ export function nutrientLine(nutrient: Nutrient, consumed: number, extra: Partia
 
 export const SUMMARY: DailySummary = {
   date: '2026-12-07',
+  timezone: 'Europe/Warsaw',
   entryCount: 2,
   nutrients: [
     nutrientLine('CALORIES', 1650, { min: 1800, max: 2200, status: 'BELOW_MIN' }),

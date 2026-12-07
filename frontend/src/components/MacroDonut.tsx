@@ -56,7 +56,7 @@ export function MacroDonut({ nutrients }: { nutrients: NutrientSummary[] }) {
         </PieChart>
         <div className="donut-center">
           <strong>{formatNumber(total, 0)}</strong>
-          <span>kcal</span>
+          <span>kcal from macros</span>
         </div>
       </div>
       <ul className="donut-legend" aria-label="Calories by macronutrient">
