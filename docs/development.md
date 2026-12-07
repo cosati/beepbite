@@ -14,6 +14,10 @@ The API connects to `jdbc:postgresql://localhost:5433/beepbite` by default. Over
 
 Product lookup checks the local database before using providers. The provider order is configured with `beepbite.products.provider-order` in `backend/src/main/resources/application.properties`. Open Food Facts requests use the configurable `beepbite.providers.open-food-facts.user-agent` value; set a descriptive User-Agent when deploying. Requests use 3-second connection and 5-second read timeouts, which count as provider failures.
 
+Barcodes that every provider reported as unknown are cached in memory, so repeated scans of the same unknown code do not call the providers again. Entries last `beepbite.products.unknown-barcode-ttl` (default `24h`, `0` turns the cache off), and at most 1000 are kept. A miss is not cached when any provider failed, because that provider might know the code. The cache is checked after the local database, so a product created by hand is found at once. A restart clears the cache.
+
+The endpoints are described in `docs/api.md`.
+
 ## Adding a product provider
 
 Implement `ProductProvider` as a Spring bean. Give it a stable, unique `name()` and implement `findByBarcode(Barcode)` to return a mapped product or `Optional.empty()` when the provider confirms the barcode is not found. Keep provider-specific response parsing in a mapper, as `OpenFoodFactsProvider` does with `OpenFoodFactsProductMapper`.
