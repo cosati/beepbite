@@ -86,7 +86,8 @@ interface EditorProps {
 
 /** Edits the time and portion of an entry. The meal label is kept as it is. */
 function EntryEditor({ entry, zone, onCancel, onSaved, onError }: EditorProps) {
-  const [time, setTime] = useState(toLocalInput(entry.consumedAt, zone))
+  const initialTime = toLocalInput(entry.consumedAt, zone)
+  const [time, setTime] = useState(initialTime)
   const [quantity, setQuantity] = useState(String(entry.quantity))
   const [unitId, setUnitId] = useState<string>(entry.unit ? String(entry.unit.id) : '')
   const [units, setUnits] = useState<Unit[]>(entry.unit ? [entry.unit] : [])
@@ -118,7 +119,8 @@ function EntryEditor({ entry, zone, onCancel, onSaved, onError }: EditorProps) {
     setSaving(true)
     try {
       await api.updateEntry(entry.id, {
-        consumedAt: fromLocalInput(time, zone),
+        // An unchanged time keeps the exact instant (its seconds, and the right one of a repeated hour).
+        consumedAt: time === initialTime ? entry.consumedAt : fromLocalInput(time, zone),
         quantity: amount,
         unitId: unitId ? Number(unitId) : null,
         mealLabel: entry.mealLabel,

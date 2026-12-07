@@ -132,6 +132,27 @@ describe('Dashboard', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Request failed (HTTP 500)')
   })
 
+  it('keeps the exact time when only the portion is edited', async () => {
+    const updates: { consumedAt: string }[] = []
+    mockApi({
+      ...BASE_ROUTES,
+      // In the hour that repeats when summer time ends, with seconds.
+      'GET /api/entries': [{ ...CHEESE_ENTRY, consumedAt: '2026-10-25T00:30:15Z' }],
+      'PUT /api/entries/7': (body: unknown) => {
+        updates.push(body as { consumedAt: string })
+        return { body: CHEESE_ENTRY }
+      },
+    })
+    render(<App />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Cheese' }))
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updates).toHaveLength(1))
+    expect(updates[0].consumedAt).toBe('2026-10-25T00:30:15Z')
+  })
+
   it('opens the editor with the time in the configured zone', async () => {
     mockApi(BASE_ROUTES)
     render(<App />)
