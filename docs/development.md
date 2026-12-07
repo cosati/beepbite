@@ -28,6 +28,25 @@ Services throw `BadRequestException`, `NotFoundException` or `ConflictException`
 
 The endpoints are described in `docs/api.md`.
 
+## Frontend
+
+The Vite development server forwards `/api` to the backend at `http://localhost:8080` (see `frontend/vite.config.ts`), so start the API first. In production nginx serves the React build and the API from one address.
+
+The app is mobile-first: one column on phones, two columns from 760 px wide. The dashboard (`src/App.tsx`) shows today only and reloads when the app returns to the foreground.
+
+| File | Purpose |
+|---|---|
+| `src/api.ts` | Typed client for the endpoints in `docs/api.md`. Errors become `ApiError` with the backend's `message` |
+| `src/format.ts` | Labels, units, numbers and times |
+| `src/components/ProgressBars.tsx` | Calories, protein, fat, carbohydrates, salt and water against the daily targets. The bar is full at the max, or at the min when there is no max, and a tick marks the min when both are set. It notes entries whose product lacks the nutrient |
+| `src/components/MacroDonut.tsx` | Calories from protein (4 kcal/g), carbohydrates (4 kcal/g) and fat (9 kcal/g), as a Recharts donut with a text legend |
+| `src/components/EntryList.tsx` | Today's entries with edit (time, quantity, unit) and delete. Editing keeps the meal label |
+| `src/components/WaterQuickAdd.tsx` | One button per unit of the built-in water product. Water is shown in ml (1 g of water is 1 ml) |
+
+Times are shown and edited in the configured zone, not the browser's. The daily summary answers it as `timezone` (from `beepbite.timezone`), and `src/format.ts` converts with `Intl.DateTimeFormat`, including summer time, so an entry always appears on the day the backend counts it.
+
+Tests use Vitest and Testing Library with a fake `fetch` (`src/test-api.ts`), so they need no backend.
+
 ## Adding a product provider
 
 Implement `ProductProvider` as a Spring bean. Give it a stable, unique `name()` and implement `findByBarcode(Barcode)` to return a mapped product or `Optional.empty()` when the provider confirms the barcode is not found. Keep provider-specific response parsing in a mapper, as `OpenFoodFactsProvider` does with `OpenFoodFactsProductMapper`.

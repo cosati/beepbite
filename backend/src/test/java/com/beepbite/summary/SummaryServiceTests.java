@@ -36,6 +36,7 @@ class SummaryServiceTests {
         DailySummary summary = service.daily(null);
 
         assertEquals(LocalDate.of(2026, 12, 7), summary.date());
+        assertEquals("Europe/Warsaw", summary.timezone());
         assertEquals(4, summary.entryCount());
         DailySummary.NutrientSummary protein = summary.nutrients().get(0);
         assertEquals(TargetStatus.BELOW_MIN, protein.status());
