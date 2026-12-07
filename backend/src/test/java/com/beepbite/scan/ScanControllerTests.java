@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,18 +14,22 @@ import com.beepbite.product.BaseUnit;
 import com.beepbite.product.Product;
 import com.beepbite.product.ProductLookupResult;
 import com.beepbite.product.ProductLookupService;
+import com.google.zxing.BarcodeFormat;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.util.unit.DataSize;
 
 @WebMvcTest(ScanController.class)
-@Import(ScanService.class)
+@Import({ScanService.class, BarcodePhotoDecoder.class})
 class ScanControllerTests {
     private static final Barcode BARCODE = Barcode.parse("4006381333931");
 
@@ -111,6 +116,53 @@ class ScanControllerTests {
     void rejectsAnUnknownSource() throws Exception {
         scan("{\"barcode\":\"4006381333931\",\"source\":\"FAX\"}").andExpect(status().isBadRequest());
         verify(productLookupService, never()).lookup(any());
+    }
+
+    @Test
+    void photoWithABarcodeRunsTheSameScanWithSourcePhoto() throws Exception {
+        when(productLookupService.lookup(BARCODE)).thenReturn(new ProductLookupResult.Found(oatDrink(), false));
+        byte[] photo = SampleBarcodeImages.jpeg(SampleBarcodeImages.photo(1600, 1200,
+                SampleBarcodeImages.barcode("4006381333931", BarcodeFormat.EAN_13, 600), false));
+
+        scanPhoto(photo)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value("KNOWN"))
+                .andExpect(jsonPath("$.barcode").value("4006381333931"))
+                .andExpect(jsonPath("$.product.name").value("Oat drink"));
+        verify(productLookupService).lookup(BARCODE);
+    }
+
+    @Test
+    void photoWithoutABarcodeAnswersNoBarcode() throws Exception {
+        scanPhoto(SampleBarcodeImages.png(SampleBarcodeImages.blank(800, 600)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value("NO_BARCODE"))
+                .andExpect(jsonPath("$.barcode").doesNotExist())
+                .andExpect(jsonPath("$.product").doesNotExist());
+        verify(productLookupService, never()).lookup(any());
+    }
+
+    @Test
+    void rejectsAnUploadThatIsNotAnImage() throws Exception {
+        scanPhoto("hello".getBytes(StandardCharsets.US_ASCII)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsAnEmptyUpload() throws Exception {
+        scanPhoto(new byte[0]).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsAPhotoAboveTheSizeLimit() throws Exception {
+        byte[] tooLarge = new byte[(int) DataSize.ofMegabytes(10).toBytes() + 1];
+
+        scanPhoto(tooLarge).andExpect(status().isPayloadTooLarge());
+        verify(productLookupService, never()).lookup(any());
+    }
+
+    private ResultActions scanPhoto(byte[] content) throws Exception {
+        MockMultipartFile file = new MockMultipartFile("photo", "photo.jpg", "image/jpeg", content);
+        return mockMvc.perform(multipart("/api/scans/photo").file(file));
     }
 
     private ResultActions scan(String body) throws Exception {

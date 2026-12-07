@@ -61,3 +61,37 @@ When one provider fails and another says "not found", the answer is `NOT_FOUND`,
 ### Errors
 
 HTTP 400 when the body is not valid JSON, the barcode is missing, has the wrong length, contains non-digits or has a wrong check digit, or `source` is missing or not one of the values above.
+
+## POST /api/scans/photo
+
+Finds the barcode in an uploaded photo and scans it, exactly like `POST /api/scans` with `source` `PHOTO`.
+
+### Request
+
+`multipart/form-data` with one file field, `photo`:
+
+```bash
+curl -F photo=@barcode.jpg http://<pi-address>/api/scans/photo
+```
+
+Any format the Java image library reads works: JPEG, PNG, GIF and BMP. HEIC and CMYK JPEG are not supported, but phone browsers send JPEG when the page asks for an image. The backend:
+
+1. refuses files above `beepbite.scans.photo-max-size` (default 10 MB) and images above 50 megapixels,
+2. reads the image downscaled so its longest side is at most 1600 px (a full-size phone photo is never held in memory),
+3. looks for an EAN-13, EAN-8 or UPC-A code, as uploaded and turned by a quarter turn (upside-down codes are found as well),
+4. validates and normalizes the code like `POST /api/scans`, then runs the same lookup.
+
+Tips for the user: fill the frame with the barcode, keep it flat, use good light.
+
+### Response
+
+The same body as `POST /api/scans`, with one more `result`:
+
+| `result` | Meaning | `barcode` | `product` |
+|---|---|---|---|
+| `NO_BARCODE` | No valid EAN-13, EAN-8 or UPC-A code was found in the photo. Offer the typing field | null | null |
+
+### Errors
+
+- HTTP 400 when `photo` is missing or empty, or the file is not a readable image (or is above 50 megapixels).
+- HTTP 413 when the file is larger than the size limit.

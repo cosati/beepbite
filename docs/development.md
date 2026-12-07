@@ -16,6 +16,8 @@ Product lookup checks the local database before using providers. The provider or
 
 Barcodes that every provider reported as unknown are cached in memory, so repeated scans of the same unknown code do not call the providers again. Entries last `beepbite.products.unknown-barcode-ttl` (default `24h`, `0` turns the cache off), and at most 1000 are kept. A miss is not cached when any provider failed, because that provider might know the code. The cache is checked after the local database, so a product created by hand is found at once. A restart clears the cache.
 
+Photo uploads (`POST /api/scans/photo`) are limited by `beepbite.scans.photo-max-size` (default `10MB`), which also sets Spring's multipart file limit. If you raise it, raise `spring.servlet.multipart.max-request-size` and the reverse proxy's upload limit too. Photos are decoded with ZXing (`com.google.zxing:core` only). The image is read downscaled to at most 1600 px on its longest side, to keep memory low on the Pi.
+
 The endpoints are described in `docs/api.md`.
 
 ## Adding a product provider

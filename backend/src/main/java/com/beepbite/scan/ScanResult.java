@@ -8,5 +8,7 @@ public enum ScanResult {
     /** No provider knows the barcode. */
     NOT_FOUND,
     /** Every provider that was asked failed, so the barcode could not be looked up. */
-    ERROR
+    ERROR,
+    /** No valid EAN-13, EAN-8 or UPC-A barcode was found in an uploaded photo. */
+    NO_BARCODE
 }
