@@ -77,6 +77,9 @@ public class Product {
     @Column(name = "user_edited", nullable = false)
     private boolean userEdited;
 
+    @Column(name = "builtin_key", unique = true, length = 32, insertable = false, updatable = false)
+    private String builtinKey;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -252,6 +255,19 @@ public class Product {
 
     public void setUserEdited(boolean userEdited) {
         this.userEdited = userEdited;
+    }
+
+    /** Marks the product incomplete when calories, protein, fat or carbohydrates are missing. */
+    public void refreshIncomplete() {
+        incomplete = caloriesPer100 == null
+                || proteinPer100 == null
+                || fatPer100 == null
+                || carbohydratesPer100 == null;
+    }
+
+    /** Key of a product the app ships with (for example {@code WATER}), or null. */
+    public String getBuiltinKey() {
+        return builtinKey;
     }
 
     public Instant getCreatedAt() {

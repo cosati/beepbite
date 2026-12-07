@@ -18,6 +18,14 @@ Barcodes that every provider reported as unknown are cached in memory, so repeat
 
 Photo uploads (`POST /api/scans/photo`) are limited by `beepbite.scans.photo-max-size` (default `10MB`), which also sets Spring's multipart file limit. If you raise it, raise `spring.servlet.multipart.max-request-size` and the reverse proxy's upload limit too. Photos are decoded with ZXing (`com.google.zxing:core` only). The image is read downscaled to at most 1600 px on its longest side, to keep memory low on the Pi.
 
+Timestamps are stored in UTC (`TIMESTAMPTZ`, `Instant`). Days are counted in the zone set by `beepbite.timezone` (default `Europe/Warsaw`). Use the `Clock` and `ZoneId` beans from `TimeConfiguration` instead of calling `Instant.now()` in services, so tests can fix the time.
+
+Consumption entries store the quantity, the optional unit and the amount in g or ml. Their nutrients are computed from the product's current data when they are read (`Nutrients`), not stored. The built-in water product is created by migration `V3` and found by `product.builtin_key = 'WATER'`.
+
+Services throw `BadRequestException`, `NotFoundException` or `ConflictException` (package `com.beepbite.common`) for 400, 404 and 409. With `server.error.include-message=always` the message reaches the client.
+
+`ConsumptionApiIntegrationTests` starts the whole application on a random port and needs the dev PostgreSQL, like `ProductPersistenceTests` and `BeepBiteApplicationTests`. The other tests run without a database.
+
 The endpoints are described in `docs/api.md`.
 
 ## Adding a product provider

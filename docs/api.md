@@ -2,11 +2,16 @@
 
 The backend serves JSON under `/api`. There is no login: the app is for the home network only.
 
+Conventions:
+- Times are ISO-8601 instants in UTC, such as `2026-12-07T07:30:00Z`. Days (for example "today's entries") are counted in the zone set by `beepbite.timezone` (default `Europe/Warsaw`).
+- Nutrients of a product are per 100 g (`GRAM`) or 100 ml (`MILLILITER`). Salt, water and the macros are in grams, calories in kcal. A missing nutrient is null.
+- Errors use the HTTP status (400 invalid request, 404 not found, 409 conflict, 413 upload too large) and a JSON body whose `message` says why, for example `{"status": 400, "error": "Bad Request", "message": "name is required", "path": "/api/products"}`.
+
 ## POST /api/scans
 
 Looks up a barcode. Every input path uses this endpoint: a typed code, a decoded photo, and later the USB reader and the camera. Lookup order is the local database, then the cache of unknown barcodes, then the configured providers (see `docs/development.md`). A product that a provider finds is saved locally.
 
-For now this endpoint only looks the product up. It does not log consumption yet.
+This endpoint only looks the product up. To log what you ate, post an entry (`POST /api/entries`) with the returned product id.
 
 ### Request
 
@@ -95,3 +100,155 @@ The same body as `POST /api/scans`, with one more `result`:
 
 - HTTP 400 when `photo` is missing or empty, or the file is not a readable image (or is above 50 megapixels).
 - HTTP 413 when the file is larger than the size limit.
+
+## Products
+
+### POST /api/products
+
+Creates a product by hand, for example after a scan answered `NOT_FOUND`. It is saved with source `MANUAL` and marked user-edited, so provider data never overwrites it.
+
+```json
+{
+  "name": "Cheese",
+  "brand": "Dairy Farm",
+  "barcode": "4006381333931",
+  "baseUnit": "GRAM",
+  "caloriesPer100": 350,
+  "proteinPer100": 25,
+  "fatPer100": 27,
+  "carbohydratesPer100": 1.5,
+  "saltPer100": 1.8,
+  "waterPer100": null,
+  "sugarsPer100": null,
+  "saturatedFatPer100": null,
+  "fiberPer100": null,
+  "servingSize": 30,
+  "units": [
+    { "name": "slice", "amount": 20 },
+    { "name": "block", "amount": 200 }
+  ]
+}
+```
+
+| Field | Required | Rules |
+|---|---|---|
+| `name` | yes | At most 255 characters, trimmed |
+| `baseUnit` | yes | `GRAM` or `MILLILITER` |
+| `brand` | no | At most 255 characters |
+| `barcode` | no | Validated and normalized like `POST /api/scans`. A barcode that another product has gives 409. Creating the product also clears the barcode from the cache of unknown barcodes |
+| `caloriesPer100` | no | 0 to 1000 |
+| other nutrients | no | 0 to 100 for `GRAM`, 0 to 200 for `MILLILITER` (dense liquids such as syrup) |
+| `servingSize` | no | In g or ml, above 0 and at most 100000 |
+| `units` | no | Named portions in g or ml (rounded to 3 decimals, at least 0.001, at most 100000). Names are at most 100 characters and unique, ignoring case |
+
+The product is marked `incomplete` when calories, protein, fat or carbohydrates are missing. The answer is HTTP 201 with the product, as below.
+
+### GET /api/products/{id}
+
+```json
+{
+  "id": 12,
+  "barcode": "4006381333931",
+  "name": "Cheese",
+  "brand": "Dairy Farm",
+  "source": "MANUAL",
+  "baseUnit": "GRAM",
+  "caloriesPer100": 350,
+  "proteinPer100": 25,
+  "fatPer100": 27,
+  "carbohydratesPer100": 1.5,
+  "saltPer100": 1.8,
+  "waterPer100": null,
+  "sugarsPer100": null,
+  "saturatedFatPer100": null,
+  "fiberPer100": null,
+  "servingSize": 30,
+  "incomplete": false,
+  "userEdited": true,
+  "units": [
+    { "id": 31, "name": "slice", "amount": 20 },
+    { "id": 32, "name": "block", "amount": 200 }
+  ]
+}
+```
+
+Units are sorted by amount. HTTP 404 for an unknown id.
+
+### GET /api/products/water
+
+The built-in water product (source `BUILTIN`, per 100 ml: water 100, everything else 0) with the units `glass` (250 ml) and `bottle` (500 ml). Use it for the water quick-add buttons: post an entry with its `id` and the unit's `id`.
+
+### GET /api/products/{id}/default-portion
+
+The portion to offer for a new entry: the quantity and unit of the entry most recently added for this product (by when it was added, not by `consumedAt`), else one serving (`servingSize` in g or ml), else 100 g or ml.
+
+```json
+{ "quantity": 2, "unitId": 31, "unitName": "slice", "amount": 40.000 }
+```
+
+`unitId` and `unitName` are null when the quantity is in g or ml. `amount` is the portion in g or ml.
+
+## Entries
+
+An entry records that you ate or drank a product. Its nutrients are computed from the product's current data, so editing a product later changes its past entries too (see `docs/PROJECT_PLAN.md`, section 11).
+
+### POST /api/entries
+
+```json
+{
+  "productId": 12,
+  "consumedAt": "2026-12-07T07:30:00Z",
+  "quantity": 2,
+  "unitId": 31,
+  "mealLabel": "breakfast"
+}
+```
+
+| Field | Required | Rules |
+|---|---|---|
+| `productId` | yes | An existing product |
+| `consumedAt` | no | Default: now |
+| `quantity` | no | Above 0 and at most 100000, 3 decimals. In g or ml without `unitId`, otherwise a number of units. Without `quantity`: one unit if `unitId` is given, else the default portion |
+| `unitId` | no | One of the product's units. Null means g or ml |
+| `mealLabel` | no | At most 50 characters, trimmed. Blank means none |
+
+The portion in g or ml (`amount`) must be at most 100000. The answer is HTTP 201 with the entry:
+
+```json
+{
+  "id": 7,
+  "consumedAt": "2026-12-07T07:30:00Z",
+  "product": { "id": 12, "name": "Cheese", "brand": "Dairy Farm", "baseUnit": "GRAM" },
+  "quantity": 2.000,
+  "unit": { "id": 31, "name": "slice", "amount": 20 },
+  "amount": 40.000,
+  "mealLabel": "breakfast",
+  "nutrients": {
+    "calories": 140.00,
+    "protein": 10.00,
+    "fat": 10.80,
+    "carbohydrates": 0.60,
+    "salt": 0.72,
+    "water": null,
+    "sugars": null,
+    "saturatedFat": null,
+    "fiber": null
+  }
+}
+```
+
+### GET /api/entries?date=2026-12-07
+
+The entries of one day in the configured zone, oldest first. Without `date`, today. HTTP 400 for a date that is not `YYYY-MM-DD`.
+
+### GET /api/entries/{id}
+
+One entry. HTTP 404 for an unknown id.
+
+### PUT /api/entries/{id}
+
+Replaces the time, portion and meal label. `consumedAt` and `quantity` are required. `unitId` and `mealLabel` may be null (null clears them). The product cannot be changed: a different `productId` gives 400. Delete the entry and add a new one instead.
+
+### DELETE /api/entries/{id}
+
+HTTP 204. HTTP 404 for an unknown id.

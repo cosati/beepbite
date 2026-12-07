@@ -34,6 +34,11 @@ public class UnknownBarcodeCache {
         return true;
     }
 
+    /** Drops a cached miss, for example when the user creates a product with this barcode. */
+    public void forget(Barcode barcode) {
+        expiryByBarcode.remove(barcode);
+    }
+
     public void recordMiss(Barcode barcode) {
         if (timeToLive.isZero() || timeToLive.isNegative()) {
             return;
