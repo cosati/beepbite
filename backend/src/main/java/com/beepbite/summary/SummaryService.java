@@ -27,9 +27,8 @@ public class SummaryService {
         LocalDate day = date == null ? LocalDate.now(clock.withZone(userZone)) : date;
         Instant from = day.atStartOfDay(userZone).toInstant();
         Instant to = day.plusDays(1).atStartOfDay(userZone).toInstant();
-        List<DailySummary.NutrientSummary> nutrients = summaryRepository
-                .sumNutrients(from, to, TargetPeriod.DAILY)
-                .stream()
+        SummaryRepository.Totals totals = summaryRepository.sum(from, to, TargetPeriod.DAILY);
+        List<DailySummary.NutrientSummary> nutrients = totals.nutrients().stream()
                 .map(row -> new DailySummary.NutrientSummary(
                         row.nutrient(),
                         row.consumed(),
@@ -38,6 +37,6 @@ public class SummaryService {
                         TargetStatus.of(row.consumed(), row.min(), row.max()),
                         row.entriesWithoutValue()))
                 .toList();
-        return new DailySummary(day, summaryRepository.countEntries(from, to), nutrients);
+        return new DailySummary(day, totals.entryCount(), nutrients);
     }
 }

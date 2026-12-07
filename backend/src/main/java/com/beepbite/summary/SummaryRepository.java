@@ -33,6 +33,9 @@ public class SummaryRepository {
                 GROUP BY v.name
             )
             SELECT n.name,
+                   -- Same statement as the sums, so both see the same entries.
+                   (SELECT COUNT(*) FROM consumption_entry
+                    WHERE consumed_at >= :from AND consumed_at < :to) AS entry_count,
                    ROUND(COALESCE(c.total, 0), 2) AS consumed,
                    COALESCE(c.without_value, 0) AS without_value,
                    t.min_value,
@@ -50,37 +53,32 @@ public class SummaryRepository {
                     .map(nutrient -> "('" + nutrient.name() + "', p." + nutrient.productColumn() + ")")
                     .collect(Collectors.joining(", ")));
 
-    private static final String ENTRY_COUNT_SQL = """
-            SELECT COUNT(*) FROM consumption_entry
-            WHERE consumed_at >= :from AND consumed_at < :to
-            """;
-
     private final NamedParameterJdbcTemplate jdbc;
 
     public SummaryRepository(NamedParameterJdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
-    /** Nutrients consumed from {@code from} (inclusive) to {@code to} (exclusive), with targets. */
-    public List<NutrientRow> sumNutrients(Instant from, Instant to, TargetPeriod period) {
-        return jdbc.query(NUTRIENT_SQL, range(from, to).addValue("period", period.name()), (rs, rowNum) ->
-                new NutrientRow(
-                        Nutrient.valueOf(rs.getString("name")),
-                        rs.getBigDecimal("consumed"),
-                        rs.getLong("without_value"),
-                        rs.getBigDecimal("min_value"),
-                        rs.getBigDecimal("max_value")));
-    }
-
-    public long countEntries(Instant from, Instant to) {
-        Long count = jdbc.queryForObject(ENTRY_COUNT_SQL, range(from, to), Long.class);
-        return count == null ? 0 : count;
-    }
-
-    private static MapSqlParameterSource range(Instant from, Instant to) {
-        return new MapSqlParameterSource()
+    /** Entries and nutrients from {@code from} (inclusive) to {@code to} (exclusive), with targets. */
+    public Totals sum(Instant from, Instant to, TargetPeriod period) {
+        MapSqlParameterSource parameters = new MapSqlParameterSource()
                 .addValue("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
-                .addValue("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC));
+                .addValue("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
+                .addValue("period", period.name());
+        long[] entryCount = new long[1];
+        List<NutrientRow> nutrients = jdbc.query(NUTRIENT_SQL, parameters, (rs, rowNum) -> {
+            entryCount[0] = rs.getLong("entry_count");
+            return new NutrientRow(
+                    Nutrient.valueOf(rs.getString("name")),
+                    rs.getBigDecimal("consumed"),
+                    rs.getLong("without_value"),
+                    rs.getBigDecimal("min_value"),
+                    rs.getBigDecimal("max_value"));
+        });
+        return new Totals(entryCount[0], nutrients);
+    }
+
+    public record Totals(long entryCount, List<NutrientRow> nutrients) {
     }
 
     public record NutrientRow(

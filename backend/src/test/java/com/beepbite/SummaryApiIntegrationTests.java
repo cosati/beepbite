@@ -48,7 +48,8 @@ class SummaryApiIntegrationTests {
 
     @Test
     void summarizesADayAgainstItsTargets() {
-        LocalDate day = LocalDate.of(2000, 1, 1).plusDays(ThreadLocalRandom.current().nextInt(9000));
+        // Before 2000, so no real entry of the dev database is on that day.
+        LocalDate day = LocalDate.of(1980, 1, 2).plusDays(ThreadLocalRandom.current().nextInt(7000));
         originalTargets.addAll(rest.exchange("/api/targets/daily", HttpMethod.GET, null,
                 new ParameterizedTypeReference<List<TargetResponse>>() { }).getBody());
 

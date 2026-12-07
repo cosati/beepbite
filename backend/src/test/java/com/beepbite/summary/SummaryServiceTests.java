@@ -1,6 +1,7 @@
 package com.beepbite.summary;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -28,10 +29,9 @@ class SummaryServiceTests {
     void todayIsCountedInTheConfiguredZone() {
         Instant from = Instant.parse("2026-12-06T23:00:00Z");
         Instant to = Instant.parse("2026-12-07T23:00:00Z");
-        when(repository.sumNutrients(from, to, TargetPeriod.DAILY)).thenReturn(List.of(
+        when(repository.sum(from, to, TargetPeriod.DAILY)).thenReturn(new SummaryRepository.Totals(4, List.of(
                 new SummaryRepository.NutrientRow(Nutrient.PROTEIN, new BigDecimal("30.00"), 1,
-                        new BigDecimal("120.00"), null)));
-        when(repository.countEntries(from, to)).thenReturn(4L);
+                        new BigDecimal("120.00"), null))));
 
         DailySummary summary = service.daily(null);
 
@@ -40,16 +40,17 @@ class SummaryServiceTests {
         DailySummary.NutrientSummary protein = summary.nutrients().get(0);
         assertEquals(TargetStatus.BELOW_MIN, protein.status());
         assertEquals(1, protein.entriesWithoutValue());
-        verify(repository).sumNutrients(from, to, TargetPeriod.DAILY);
     }
 
     @Test
     void aGivenDateIsUsedAsIs() {
+        when(repository.sum(any(), any(), any())).thenReturn(new SummaryRepository.Totals(0, List.of()));
+
         DailySummary summary = service.daily(LocalDate.of(2026, 7, 1));
 
         assertEquals(LocalDate.of(2026, 7, 1), summary.date());
         // Summer time: the day starts at 22:00 UTC the evening before.
-        verify(repository).sumNutrients(Instant.parse("2026-06-30T22:00:00Z"),
+        verify(repository).sum(Instant.parse("2026-06-30T22:00:00Z"),
                 Instant.parse("2026-07-01T22:00:00Z"), TargetPeriod.DAILY);
     }
 }
