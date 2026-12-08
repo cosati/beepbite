@@ -75,6 +75,61 @@ export interface EntryUpdate {
   mealLabel: string | null
 }
 
+export interface NewEntry {
+  productId: number
+  /** Without it the backend uses one unit (with `unitId`) or the default portion. */
+  quantity?: number
+  /** Null or missing means g or ml. */
+  unitId?: number | null
+}
+
+export interface DefaultPortion {
+  quantity: number
+  unitId: number | null
+  unitName: string | null
+  amount: number
+}
+
+export type ScanSource = 'MANUAL' | 'PHOTO'
+
+export type ScanResultKind = 'KNOWN' | 'NEW' | 'NOT_FOUND' | 'ERROR' | 'NO_BARCODE'
+
+/** The product as a scan answers it. Nutrients are per 100 g or 100 ml, null when unknown. */
+export interface ScannedProduct {
+  id: number
+  name: string
+  brand: string | null
+  baseUnit: BaseUnit
+  caloriesPer100: number | null
+  proteinPer100: number | null
+  fatPer100: number | null
+  carbohydratesPer100: number | null
+  saltPer100: number | null
+  incomplete: boolean
+}
+
+export interface ScanResult {
+  result: ScanResultKind
+  /** The normalized code. Null for `NO_BARCODE`. */
+  barcode: string | null
+  /** Set for `KNOWN` and `NEW`. */
+  product: ScannedProduct | null
+}
+
+export interface NewProduct {
+  name: string
+  brand: string | null
+  barcode: string | null
+  baseUnit: BaseUnit
+  caloriesPer100: number | null
+  proteinPer100: number | null
+  fatPer100: number | null
+  carbohydratesPer100: number | null
+  saltPer100: number | null
+  servingSize: number | null
+  units: { name: string; amount: number }[]
+}
+
 /** An error answer of the API, with the reason the backend gave. */
 export class ApiError extends Error {
   readonly status: number
@@ -92,7 +147,8 @@ export function messageOf(error: unknown, fallback: string): string {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers)
-  if (init?.body) {
+  // A FormData body sets its own multipart content type.
+  if (typeof init?.body === 'string') {
     headers.set('Content-Type', 'application/json')
   }
   const response = await fetch(path, { ...init, headers })
@@ -119,8 +175,18 @@ export const api = {
   todaysEntries: () => request<Entry[]>('/api/entries'),
   product: (id: number) => request<Product>(`/api/products/${id}`),
   water: () => request<Product>('/api/products/water'),
-  addEntry: (productId: number, unitId: number) =>
-    request<Entry>('/api/entries', { method: 'POST', body: JSON.stringify({ productId, unitId }) }),
+  defaultPortion: (productId: number) => request<DefaultPortion>(`/api/products/${productId}/default-portion`),
+  createProduct: (product: NewProduct) =>
+    request<Product>('/api/products', { method: 'POST', body: JSON.stringify(product) }),
+  scan: (barcode: string, source: ScanSource) =>
+    request<ScanResult>('/api/scans', { method: 'POST', body: JSON.stringify({ barcode, source }) }),
+  scanPhoto: (photo: File) => {
+    const form = new FormData()
+    form.append('photo', photo)
+    return request<ScanResult>('/api/scans/photo', { method: 'POST', body: form })
+  },
+  addEntry: (entry: NewEntry) =>
+    request<Entry>('/api/entries', { method: 'POST', body: JSON.stringify(entry) }),
   updateEntry: (id: number, update: EntryUpdate) =>
     request<Entry>(`/api/entries/${id}`, { method: 'PUT', body: JSON.stringify(update) }),
   deleteEntry: (id: number) => request<void>(`/api/entries/${id}`, { method: 'DELETE' }),
