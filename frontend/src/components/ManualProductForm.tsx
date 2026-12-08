@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { api, messageOf, type BaseUnit, type NewProduct, type Product } from '../api.ts'
+import { ApiError, api, messageOf, type BaseUnit, type NewProduct, type Product } from '../api.ts'
 import { baseUnitSymbol } from '../format.ts'
 
 interface Props {
   /** The normalized barcode the scan did not find. Saved with the product. */
   barcode: string | null
   onCreated: (product: Product) => void
+  /** The backend answered 409: another product has the barcode now. */
+  onBarcodeTaken: () => void
   onError: (message: string) => void
 }
 
@@ -35,7 +37,7 @@ function optionalNumber(value: string): number | null | undefined {
 }
 
 /** Creates a product by hand, for a barcode that no provider knows. The backend checks the ranges. */
-export function ManualProductForm({ barcode, onCreated, onError }: Props) {
+export function ManualProductForm({ barcode, onCreated, onBarcodeTaken, onError }: Props) {
   const [name, setName] = useState('')
   const [brand, setBrand] = useState('')
   const [baseUnit, setBaseUnit] = useState<BaseUnit>('GRAM')
@@ -112,6 +114,11 @@ export function ManualProductForm({ barcode, onCreated, onError }: Props) {
     try {
       onCreated(await api.createProduct(product))
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409 && barcode) {
+        // Another product got this barcode meanwhile (for example from another phone): look it up again.
+        onBarcodeTaken()
+        return
+      }
       onError(messageOf(error, 'Could not save the product'))
       setSaving(false)
     }

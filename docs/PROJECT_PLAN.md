@@ -73,8 +73,9 @@ flowchart LR
 Scan flow in the MVP:
 1. You type a barcode, or upload a photo (`POST /api/scans/photo`, multipart). For a photo, the backend decodes it with ZXing and answers `NO_BARCODE` if nothing is found.
 2. The code is validated and normalized (UPC-A to EAN-13). Then `POST /api/scans` runs with the barcode, the source and the time.
-3. Backend: local database, then providers, then it saves the product and the log entry.
-4. The backend answers `KNOWN`, `NEW`, `NOT_FOUND`, `NO_BARCODE` or `ERROR`. The UI shows a result banner (green, green with "new product saved", or red) and vibrates on phones that support it. `NOT_FOUND` opens the manual product form with the barcode filled in.
+3. Backend: local database, then providers, then it saves a fetched product. The scan does not log anything.
+4. The backend answers `KNOWN`, `NEW`, `NOT_FOUND`, `NO_BARCODE` or `ERROR`. The UI shows a result banner (green, green with "new product saved", amber for `NOT_FOUND`, or red) and vibrates on phones that support it. `NOT_FOUND` opens the manual product form with the barcode filled in.
+5. For a found or newly created product, the UI offers its default portion, and logs it with `POST /api/entries`.
 
 Later, with a physical scanner: the hardware service reads the code (USB reader, or sensor trigger plus camera decoding), calls the same `POST /api/scans`, and plays the LED and buzzer pattern from section 4 for the answer. With the sensor and camera, the next scan starts only after the sensor sees the object leave.
 

@@ -135,6 +135,12 @@ export function AddItem({ onLogged }: Props) {
                 setError(null)
                 setOutcome({ result: 'CREATED', barcode: outcome.barcode, product })
               }}
+              onBarcodeTaken={() => {
+                const barcode = outcome.barcode
+                if (barcode) {
+                  run(() => api.scan(barcode, 'MANUAL'))
+                }
+              }}
               onError={setError}
             />
           )}

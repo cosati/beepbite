@@ -425,10 +425,19 @@ label {
   font-weight: 600;
 }
 
+/* The hidden file field gets the focus, so its label button shows it. */
+.button:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;

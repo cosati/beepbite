@@ -95,7 +95,10 @@ function App() {
       {view === 'add' && (
         <AddItem
           onLogged={() => {
-            window.location.hash = ''
+            // Replace the #add history entry, so Back after logging does not reopen the screen.
+            window.history.replaceState(null, '', window.location.pathname + window.location.search)
+            setView('dashboard')
+            load()
           }}
         />
       )}

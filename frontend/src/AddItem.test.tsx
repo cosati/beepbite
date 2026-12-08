@@ -14,6 +14,8 @@ const SCANNED_CHEESE: ScannedProduct = {
   fatPer100: 27,
   carbohydratesPer100: 1.5,
   saltPer100: 1.8,
+  waterPer100: null,
+  servingSize: 30,
   incomplete: false,
 }
 
@@ -44,6 +46,7 @@ beforeEach(() => {
 
 afterEach(() => {
   window.location.hash = ''
+  Reflect.deleteProperty(navigator, 'vibrate')
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -98,9 +101,9 @@ describe('Add item', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Add to today' }))
 
     await waitFor(() => expect(entries).toEqual([{ productId: 12, quantity: 2, unitId: 31 }]))
-    // Back on the dashboard, which reloads.
+    // Back on the dashboard, which reloads, without a history entry for the add screen.
     await waitFor(() => expect(window.location.hash).toBe(''))
-    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    expect(await screen.findByRole('heading', { name: 'BeepBite' })).toBeInTheDocument()
     await waitFor(() =>
       expect(calls(fetchMock).filter((call) => call === 'GET /api/summary/daily').length).toBeGreaterThan(1),
     )
@@ -187,7 +190,29 @@ describe('Add item', () => {
     typeBarcode('4006381333931')
 
     await waitFor(() => expect(vibrate).toHaveBeenCalledWith([80, 60, 80]))
-    Reflect.deleteProperty(navigator, 'vibrate')
+  })
+
+  it('looks the barcode up again when another product took it meanwhile', async () => {
+    let scanCount = 0
+    mockApi({
+      ...BASE_ROUTES,
+      'POST /api/scans': () => {
+        scanCount++
+        return scanCount === 1
+          ? { body: { result: 'NOT_FOUND', barcode: '4006381333931', product: null } }
+          : { body: { result: 'KNOWN', barcode: '4006381333931', product: SCANNED_CHEESE } }
+      },
+      'POST /api/products': () => ({ status: 409, body: { message: 'barcode is already used' } }),
+    })
+    render(<App />)
+
+    typeBarcode('4006381333931')
+    const form = await screen.findByRole('form', { name: 'New product' })
+    fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Cheese' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Save product' }))
+
+    expect(await screen.findByText('Found: Cheese')).toBeInTheDocument()
+    expect(await screen.findByRole('form', { name: 'Log Cheese' })).toBeInTheDocument()
   })
 
   it('creates a product by hand for NOT_FOUND, then logs it', async () => {

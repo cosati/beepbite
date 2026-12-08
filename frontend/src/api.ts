@@ -105,6 +105,8 @@ export interface ScannedProduct {
   fatPer100: number | null
   carbohydratesPer100: number | null
   saltPer100: number | null
+  waterPer100: number | null
+  servingSize: number | null
   incomplete: boolean
 }
 
