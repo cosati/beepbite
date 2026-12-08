@@ -69,7 +69,7 @@ export function mockApi(routes: Record<string, Handler | unknown>) {
     }
     const answer =
       typeof route === 'function'
-        ? (route as Handler)(init?.body ? JSON.parse(String(init.body)) : undefined)
+        ? (route as Handler)(typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body)
         : { body: route }
     const status = answer.status ?? 200
     return new Response(status === 204 ? null : JSON.stringify(answer.body ?? null), { status })

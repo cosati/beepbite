@@ -20,7 +20,7 @@ export function WaterQuickAdd({ water, onAdded, onError }: Props) {
   async function add(productId: number, unitId: number) {
     setBusy(true)
     try {
-      await api.addEntry(productId, unitId)
+      await api.addEntry({ productId, unitId })
       onAdded()
     } catch (error) {
       onError(messageOf(error, 'Could not add water'))

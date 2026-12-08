@@ -48,10 +48,24 @@ h2 {
 }
 
 .page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
-button {
+/* Links and file pickers that look like buttons. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+button,
+.button {
   min-height: 40px;
   padding: 0 14px;
   border: 1px solid var(--line);
@@ -62,12 +76,14 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
+button:disabled,
+.button.disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-button.primary {
+button.primary,
+.button.primary {
   border-color: var(--green);
   background: var(--green);
   color: #fff;
@@ -113,6 +129,16 @@ label {
 .banner.error {
   background: #fbe6e1;
   color: #7c2616;
+}
+
+.banner.success {
+  background: #e1f0e4;
+  color: #24553a;
+}
+
+.banner.warning {
+  background: #fbf0d9;
+  color: #6f4b05;
 }
 
 .banner button {
@@ -376,6 +402,78 @@ label {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+/* Add item */
+.stack {
+  display: grid;
+  gap: 10px;
+}
+
+.photo-upload {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.photo-upload .button {
+  min-height: 48px;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* The hidden file field gets the focus, so its label button shows it. */
+.button:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.field-error {
+  margin: 0;
+  color: var(--red);
+  font-size: 0.85rem;
+}
+
+fieldset {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.unit-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 8px;
 }
 
 @media (min-width: 760px) {
