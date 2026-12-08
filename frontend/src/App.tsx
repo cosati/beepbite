@@ -1,13 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, messageOf, type DailySummary, type Entry, type Product } from './api.ts'
+import { AddItem } from './components/AddItem.tsx'
 import { EntryList } from './components/EntryList.tsx'
 import { MacroDonut } from './components/MacroDonut.tsx'
 import { ProgressBars } from './components/ProgressBars.tsx'
 import { WaterQuickAdd } from './components/WaterQuickAdd.tsx'
 import { formatDay } from './format.ts'
 
-/** Today's dashboard: progress against targets, calories by macro, entries and water quick-add. */
+type View = 'dashboard' | 'add'
+
+/** The screen named by the URL hash, so the browser's back button returns to the dashboard. */
+function viewOfHash(): View {
+  return window.location.hash === '#add' ? 'add' : 'dashboard'
+}
+
+/**
+ * Today's dashboard (progress against targets, calories by macro, entries and water quick-add),
+ * and the add-item screen at `#add`.
+ */
 function App() {
+  const [view, setView] = useState<View>(viewOfHash)
   const [summary, setSummary] = useState<DailySummary | null>(null)
   const [entries, setEntries] = useState<Entry[]>([])
   const [water, setWater] = useState<Product | null>(null)
@@ -41,8 +53,18 @@ function App() {
       }
     }
     document.addEventListener('visibilitychange', onVisible)
+    // Back on the dashboard after adding an item: show the new entry.
+    const onHashChange = () => {
+      const next = viewOfHash()
+      setView(next)
+      if (next === 'dashboard') {
+        load()
+      }
+    }
+    window.addEventListener('hashchange', onHashChange)
     return () => {
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('hashchange', onHashChange)
       // Ignore answers that arrive after unmounting.
       latestLoad.current++
     }
@@ -59,11 +81,26 @@ function App() {
   return (
     <main>
       <header className="page-head">
-        <p className="eyebrow">{summary ? formatDay(summary.date) : 'Today'}</p>
-        <h1>BeepBite</h1>
+        <div>
+          <p className="eyebrow">{summary ? formatDay(summary.date) : 'Today'}</p>
+          <h1>{view === 'add' ? 'Add item' : 'BeepBite'}</h1>
+        </div>
+        {view === 'add' ? (
+          <a className="button" href="#">Back to today</a>
+        ) : (
+          <a className="button primary" href="#add">+ Add item</a>
+        )}
       </header>
 
-      {error && (
+      {view === 'add' && (
+        <AddItem
+          onLogged={() => {
+            window.location.hash = ''
+          }}
+        />
+      )}
+
+      {view === 'dashboard' && error && (
         <div className="banner error" role="alert">
           <span>{error}</span>
           <button type="button" onClick={dismissError} aria-label={summary ? 'Dismiss' : 'Dismiss and retry'}>
@@ -72,9 +109,9 @@ function App() {
         </div>
       )}
 
-      {!summary && !error && <p className="empty">Loading today…</p>}
+      {view === 'dashboard' && !summary && !error && <p className="empty">Loading today…</p>}
 
-      {summary && (
+      {view === 'dashboard' && summary && (
         <div className="dashboard">
           <section className="card" aria-labelledby="progress-title">
             <h2 id="progress-title">Today's progress</h2>
