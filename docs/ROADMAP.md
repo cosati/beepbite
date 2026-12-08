@@ -12,7 +12,7 @@ To enable more work, move items from **Backlog** into **Active**. Add acceptance
 - [x] 4. Consumption and manual products: consumption entry CRUD (consumed time, quantity, unit, optional meal label, default quantity from the last entry), manual product creation with named units, built-in water product with quick-add. Entries compute nutrients from current product data (default in `docs/PROJECT_PLAN.md`, section 11).
 - [x] 5. Targets and summary: daily targets with optional min and max per nutrient, and a daily summary endpoint (consumed vs target) computed in SQL.
 - [x] 6. Frontend dashboard: today's progress bars, calories-by-macro donut (Recharts), entry list with edit and delete, water quick-add. Mobile-first, works on desktop.
-- [ ] 7. Frontend add-item screen: typed barcode with checksum validation, photo upload (opens the camera on phones), result banners, manual product form for `NOT_FOUND`.
+- [x] 7. Frontend add-item screen: typed barcode with checksum validation, photo upload (opens the camera on phones), result banners, manual product form for `NOT_FOUND`.
 - [ ] 8. Deployment on the Pi: production Compose stack (backend, Postgres, nginx serving the React build), memory limits, `deploy/postgres.conf`, `docs/deployment.md`, README Pi quick start. Build arm64 images on the desktop.
 
 ## Backlog (not picked up automatically)
