@@ -14,6 +14,20 @@ To enable more work, move items from **Backlog** into **Active**. Add acceptance
 - [x] 6. Frontend dashboard: today's progress bars, calories-by-macro donut (Recharts), entry list with edit and delete, water quick-add. Mobile-first, works on desktop.
 - [x] 7. Frontend add-item screen: typed barcode with checksum validation, photo upload (opens the camera on phones), result banners, manual product form for `NOT_FOUND`.
 - [x] 8. Deployment on the Pi: production Compose stack (backend, Postgres, nginx serving the React build), memory limits, `deploy/postgres.conf`, `docs/deployment.md`, README Pi quick start. Build arm64 images on the desktop.
+- [ ] 9. Frontend targets screen: set the daily min and max per nutrient (`GET /api/targets/daily`, `PUT /api/targets/daily/{nutrient}`), opened from the dashboard.
+  - An empty field means no bound. Clearing both removes the target.
+  - Units are shown per nutrient (kcal, g, ml for water). The backend's validation message is shown when a value is refused.
+  - Back on the dashboard, the progress bars use the new targets. No backend change expected.
+- [ ] 10. Day history: the dashboard can show earlier days, not only today.
+  - Previous and next day buttons and a date picker. No days after today. Days are counted in the configured timezone, like the backend.
+  - The shown day's progress bars, calories-by-macro donut and entry list (with edit and delete) come from `GET /api/summary/daily?date=` and `GET /api/entries?date=`.
+  - The day is kept in the URL hash, so the browser's back button and a reload keep it. Returning to the app goes back to today only when today was shown.
+  - Water quick-add and the add-item screen keep logging to now. On a past day, the quick-add buttons are hidden and a "Today" button returns to today. No backend change expected.
+- [ ] 11. Product editing: change a product's values after it was scanned or created.
+  - Backend: `PUT /api/products/{id}` updates name, brand, nutrients per 100 g or ml, serving size and named units (add, rename, change amount, remove). The base unit (g or ml) cannot change. A unit used by entries cannot be removed (409). The built-in water product cannot be edited (409). Validation like `POST /api/products`.
+  - Every edit sets the product's user-edited flag, so provider lookups never overwrite it (CLAUDE.md rule).
+  - Frontend: an edit form reached from an entry's product and from a scan result. It says that past entries change too, because entries are computed from the product's current data (`docs/PROJECT_PLAN.md`, section 11).
+  - Tests for the endpoint (including the 409 cases and the user-edited flag) and the form. `docs/api.md` and `docs/development.md` updated.
 
 ## Backlog (not picked up automatically)
 
