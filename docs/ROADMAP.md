@@ -26,14 +26,19 @@ To enable more work, move items from **Backlog** into **Active**. Add acceptance
 - [ ] 11. Product editing: change a product's values after it was scanned or created.
   - Backend: `PUT /api/products/{id}` updates name, brand, nutrients per 100 g or ml, serving size and named units (add, rename, change amount, remove). The base unit (g or ml) cannot change. A unit used by entries cannot be removed (409). The built-in water product cannot be edited (409). Validation like `POST /api/products`.
   - Every edit sets the product's user-edited flag, so provider lookups never overwrite it (CLAUDE.md rule).
-  - Frontend: an edit form reached from an entry's product and from a scan result. It says that past entries change too, because entries are computed from the product's current data (`docs/PROJECT_PLAN.md`, section 11).
-  - Tests for the endpoint (including the 409 cases and the user-edited flag) and the form. `docs/api.md` and `docs/development.md` updated.
+  - Backend: `GET /api/products?query=&page=` lists products (name, brand, barcode, source, user-edited flag), newest first, searchable by name, brand or barcode, paged (at most 50 per page).
+  - Frontend: a products page, opened from the dashboard, with the search and list. Each product opens the edit form. The same form is also reached from an entry's product and from a scan result. It says that past entries change too, because entries are computed from the product's current data (`docs/PROJECT_PLAN.md`, section 11).
+  - Tests for both endpoints (including the 409 cases, the user-edited flag and paging) and for the page and form. `docs/api.md` and `docs/development.md` updated.
 
 ## Backlog (not picked up automatically)
 
 Release 2:
 - [ ] Weekday and date overrides for daily targets, weekly and monthly targets with overrides.
-- [ ] Trends over 7, 30 and 90 days, adherence percentages, top foods.
+- [ ] Insights dashboard for a time window: presets (7, 30, 90 days, this month) and a custom date range, at most 366 days.
+  - A chart per nutrient with one value per day and the daily target as a reference line, plus a calories-by-macro chart per day.
+  - Per nutrient: daily average, minimum and maximum, and adherence (days in range, below min, above max).
+  - Products consumed in the window: number of entries, total amount and share of calories, sortable. Days with no entries are shown as gaps, not zeros.
+  - Pi constraints: the backend computes per-day and per-product totals in SQL in one request (no list of all entries sent to the browser), using the existing `consumed_at` index. Charts are drawn in the browser.
 - [ ] Phone live-camera scanning in the browser (needs HTTPS on the home network).
 - [ ] Meal labels in the UI, day-start setting.
 
