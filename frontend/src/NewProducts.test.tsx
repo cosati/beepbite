@@ -158,9 +158,14 @@ describe('Name suggestions', () => {
     render(<App />)
     const field = await screen.findByRole('combobox', { name: 'Product name' })
 
+    // One character is not searched, even after the pause.
     fireEvent.change(field, { target: { value: 'a' } })
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(calls(fetchMock).filter((call) => call.includes('size=10'))).toEqual([])
+
     fireEvent.change(field, { target: { value: 'ap' } })
-    // Nothing is sent while typing.
+    // Nothing is sent before the pause.
+    await new Promise((resolve) => setTimeout(resolve, 150))
     expect(calls(fetchMock).filter((call) => call.includes('size=10'))).toEqual([])
 
     const option = await screen.findByRole('option', { name: /Apple/ })
@@ -243,6 +248,37 @@ describe('Name suggestions', () => {
     expect(await screen.findByText('Chosen: Apple')).toBeInTheDocument()
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     expect(await screen.findByRole('form', { name: 'Log Apple' })).toBeInTheDocument()
+  })
+
+  it('keeps a picked product when a slower barcode lookup answers afterwards', async () => {
+    openAt('#add')
+    const inner = mockApi({
+      ...ROUTES,
+      [SUGGEST_APPLE]: page([item(40, 'Apple')]),
+      'POST /api/scans': { result: 'NOT_FOUND', barcode: '4006381333931', product: null },
+    })
+    let releaseScan = () => {}
+    const scanHeld = new Promise<void>((resolve) => {
+      releaseScan = resolve
+    })
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST' && String(input) === '/api/scans') {
+        await scanHeld
+      }
+      return inner(input, init)
+    })
+    render(<App />)
+
+    fireEvent.change(await screen.findByLabelText('Barcode'), { target: { value: '4006381333931' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Product name' }), { target: { value: 'ap' } })
+    fireEvent.click(await screen.findByRole('option', { name: /Apple/ }))
+    expect(await screen.findByText('Chosen: Apple')).toBeInTheDocument()
+
+    releaseScan()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Look up' })).toBeEnabled())
+    expect(screen.getByText('Chosen: Apple')).toBeInTheDocument()
+    expect(screen.queryByText(/No product found/)).not.toBeInTheDocument()
   })
 
   it('picks a suggestion by tapping it', async () => {

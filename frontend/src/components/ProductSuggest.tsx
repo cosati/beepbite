@@ -4,7 +4,7 @@ import { formatKcalPer100 } from '../format.ts'
 import { SEARCH_DELAY_MS } from './ProductsPage.tsx'
 
 /** Typed characters needed before local products are suggested. */
-export const MIN_SUGGEST_LENGTH = 2
+const MIN_SUGGEST_LENGTH = 2
 const MAX_SUGGESTIONS = 10
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
 }
 
 /**
- * A name field that suggests local products as you type (name and brand, ignoring case). Works
+ * A name field that suggests local products as you type (name, brand or barcode, ignoring case). Works
  * with the keyboard (arrows, Enter, Escape) and by tapping a suggestion. Open Food Facts is not
  * searched here: its search allows only about 10 requests a minute.
  */
@@ -33,6 +33,7 @@ export function ProductSuggest({ onPick, onCreate }: Props) {
     const query = text.trim()
     setItems(null)
     setActive(-1)
+    setError(null)
     if (query.length < MIN_SUGGEST_LENGTH) {
       return
     }
@@ -95,7 +96,7 @@ export function ProductSuggest({ onPick, onCreate }: Props) {
       <label>
         Product name
         <input value={text} maxLength={100} autoComplete="off" placeholder="Apple, bread, soup…"
-          role="combobox" aria-autocomplete="list" aria-expanded={listShown} aria-controls="product-suggestions"
+          role="combobox" aria-autocomplete="list" aria-expanded={listShown} aria-controls={listShown ? 'product-suggestions' : undefined}
           aria-activedescendant={activeItem ? `suggestion-${activeItem.id}` : undefined}
           onChange={(event) => {
             setText(event.target.value)
@@ -120,7 +121,7 @@ export function ProductSuggest({ onPick, onCreate }: Props) {
         </ul>
       )}
       {error && <p className="field-error" role="alert">{error}</p>}
-      {items !== null && items.length === 0 && <p className="empty">No product matches.</p>}
+      {items !== null && items.length === 0 && <p className="empty" role="status">No product matches.</p>}
       <button type="button" onClick={() => onCreate(text.trim())}>
         {items === null ? 'New product' : 'Create a product'}
       </button>

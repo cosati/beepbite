@@ -54,20 +54,29 @@ export function AddItem({ onLogged }: Props) {
   const [draft, setDraft] = useState<{ name: string; key: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const codeInput = useRef<HTMLInputElement>(null)
+  // Picking a name or opening the product form while a scan runs wins over the scan's answer.
+  const latestAction = useRef(0)
 
   async function run(scan: () => Promise<ScanResult>) {
+    const actionNumber = ++latestAction.current
     setBusy(true)
     setError(null)
     setOutcome(null)
     setDraft(null)
     try {
       const answer = await scan()
+      if (actionNumber !== latestAction.current) {
+        return
+      }
       setOutcome(answer)
       vibrate(bannerOf(answer).tone)
       if (answer.result === 'NO_BARCODE') {
         codeInput.current?.focus()
       }
     } catch (caught) {
+      if (actionNumber !== latestAction.current) {
+        return
+      }
       setError(
         caught instanceof ApiError && caught.status === 413
           ? 'The photo is too large. Take a smaller one.'
@@ -100,12 +109,14 @@ export function AddItem({ onLogged }: Props) {
   }
 
   function pickProduct(product: ProductListItem) {
+    latestAction.current++
     setError(null)
     setDraft(null)
     setOutcome({ result: 'PICKED', barcode: product.barcode, product })
   }
 
   function createProduct(name: string) {
+    latestAction.current++
     setError(null)
     setOutcome(null)
     setDraft((current) => ({ name, key: (current?.key ?? 0) + 1 }))
