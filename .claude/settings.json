@@ -23,7 +23,12 @@
       "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-Object -Last 40; \"exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
       "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-Object -Last 6; \"test exit $LASTEXITCODE\"; npm run build 2>&1 | Select-String -Pattern 'error|built in' ; \"build exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
       "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-Object -Last 6; \"test exit $LASTEXITCODE\"; npm run build 2>&1 | Select-String -Pattern 'error|built in'; \"build exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
-      "PowerShell(git checkout -q main)"
+      "PowerShell(git checkout -q main)",
+      "PowerShell(git checkout -q -b feat/day-history)",
+      "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-String -Pattern 'FAIL|✗|×|Tests |Test Files|AssertionError|Error:' | Select-Object -First 20; \"exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
+      "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-String -Pattern '×|FAIL|Tests |Test Files|AssertionError|Unable' | Select-Object -First 20; \"test exit $LASTEXITCODE\"; npm run build 2>&1 | Select-String -Pattern 'error|built in'; \"build exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
+      "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-String -Pattern '×|FAIL|Tests |Test Files|AssertionError|Expected|Received' | Select-Object -First 20; \"test exit $LASTEXITCODE\"; npm run build 2>&1 | Select-String -Pattern 'error|built in'; \"build exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
+      "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-String -Pattern '×|FAIL|Tests |Test Files|AssertionError' | Select-Object -First 10; \"test exit $LASTEXITCODE\"; npm run build 2>&1 | Select-String -Pattern 'error|built in'; \"build exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)"
     ],
     "deny": [
       "Bash(git push --force:*)",
