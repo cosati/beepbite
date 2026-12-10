@@ -180,8 +180,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  dailySummary: () => request<DailySummary>('/api/summary/daily'),
-  todaysEntries: () => request<Entry[]>('/api/entries'),
+  /** Without a date (YYYY-MM-DD), today in the configured zone. */
+  dailySummary: (date: string | null = null) =>
+    request<DailySummary>(date ? `/api/summary/daily?date=${date}` : '/api/summary/daily'),
+  /** The entries of one day, oldest first. Without a date, today in the configured zone. */
+  entries: (date: string | null = null) => request<Entry[]>(date ? `/api/entries?date=${date}` : '/api/entries'),
   product: (id: number) => request<Product>(`/api/products/${id}`),
   water: () => request<Product>('/api/products/water'),
   defaultPortion: (productId: number) => request<DefaultPortion>(`/api/products/${productId}/default-portion`),
