@@ -13,7 +13,7 @@ To enable more work, move items from **Backlog** into **Active**. Add acceptance
 - [x] 5. Targets and summary: daily targets with optional min and max per nutrient, and a daily summary endpoint (consumed vs target) computed in SQL.
 - [x] 6. Frontend dashboard: today's progress bars, calories-by-macro donut (Recharts), entry list with edit and delete, water quick-add. Mobile-first, works on desktop.
 - [x] 7. Frontend add-item screen: typed barcode with checksum validation, photo upload (opens the camera on phones), result banners, manual product form for `NOT_FOUND`.
-- [ ] 8. Deployment on the Pi: production Compose stack (backend, Postgres, nginx serving the React build), memory limits, `deploy/postgres.conf`, `docs/deployment.md`, README Pi quick start. Build arm64 images on the desktop.
+- [x] 8. Deployment on the Pi: production Compose stack (backend, Postgres, nginx serving the React build), memory limits, `deploy/postgres.conf`, `docs/deployment.md`, README Pi quick start. Build arm64 images on the desktop.
 
 ## Backlog (not picked up automatically)
 
