@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError, api, messageOf, type BaseUnit, type NewProduct, type Product } from '../api.ts'
 import { baseUnitSymbol } from '../format.ts'
+import { NUTRIENT_FIELDS, PortionRows, optionalNumber, parseNutrients, parsePortions, type PortionRow } from './productFields.tsx'
 
 interface Props {
   /** The normalized barcode the scan did not find. Saved with the product. */
@@ -11,58 +12,21 @@ interface Props {
   onError: (message: string) => void
 }
 
-type NutrientField = 'caloriesPer100' | 'proteinPer100' | 'fatPer100' | 'carbohydratesPer100' | 'saltPer100'
-
-const NUTRIENT_FIELDS: { field: NutrientField; label: string; unit: string }[] = [
-  { field: 'caloriesPer100', label: 'Calories', unit: 'kcal' },
-  { field: 'proteinPer100', label: 'Protein', unit: 'g' },
-  { field: 'fatPer100', label: 'Fat', unit: 'g' },
-  { field: 'carbohydratesPer100', label: 'Carbohydrates', unit: 'g' },
-  { field: 'saltPer100', label: 'Salt', unit: 'g' },
-]
-
-interface UnitRow {
-  key: number
-  name: string
-  amount: string
-}
-
-/** Empty is null. Anything else must be a number of at least 0. */
-function optionalNumber(value: string): number | null | undefined {
-  if (value.trim() === '') {
-    return null
-  }
-  const number = Number(value)
-  return Number.isFinite(number) && number >= 0 ? number : undefined
-}
+const CORE_FIELDS = NUTRIENT_FIELDS.filter((field) => field.core)
 
 /** Creates a product by hand, for a barcode that no provider knows. The backend checks the ranges. */
 export function ManualProductForm({ barcode, onCreated, onBarcodeTaken, onError }: Props) {
   const [name, setName] = useState('')
   const [brand, setBrand] = useState('')
   const [baseUnit, setBaseUnit] = useState<BaseUnit>('GRAM')
-  const [nutrients, setNutrients] = useState<Record<NutrientField, string>>({
-    caloriesPer100: '',
-    proteinPer100: '',
-    fatPer100: '',
-    carbohydratesPer100: '',
-    saltPer100: '',
-  })
+  const [nutrients, setNutrients] = useState<Record<string, string>>(
+    Object.fromEntries(CORE_FIELDS.map(({ field }) => [field, ''])),
+  )
   const [servingSize, setServingSize] = useState('')
-  const [units, setUnits] = useState<UnitRow[]>([])
-  const [nextKey, setNextKey] = useState(0)
+  const [units, setUnits] = useState<PortionRow[]>([])
   const [saving, setSaving] = useState(false)
 
   const symbol = baseUnitSymbol(baseUnit)
-
-  function addUnit() {
-    setUnits([...units, { key: nextKey, name: '', amount: '' }])
-    setNextKey(nextKey + 1)
-  }
-
-  function changeUnit(key: number, change: Partial<UnitRow>) {
-    setUnits(units.map((unit) => (unit.key === key ? { ...unit, ...change } : unit)))
-  }
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -70,32 +34,23 @@ export function ManualProductForm({ barcode, onCreated, onBarcodeTaken, onError 
       onError('Enter a name')
       return
     }
-    const values: Partial<Record<NutrientField, number | null>> = {}
-    for (const { field, label } of NUTRIENT_FIELDS) {
-      const value = optionalNumber(nutrients[field])
-      if (value === undefined) {
-        onError(`${label} must be a number of at least 0`)
-        return
-      }
-      values[field] = value
+    const parsed = parseNutrients(nutrients)
+    if (!parsed.ok) {
+      onError(parsed.message)
+      return
     }
+    const values = parsed.nutrients
     const serving = optionalNumber(servingSize)
     if (serving === undefined || serving === 0) {
       onError('Serving size must be a number above 0')
       return
     }
-    const namedUnits = []
-    for (const unit of units) {
-      if (unit.name.trim() === '' && unit.amount.trim() === '') {
-        continue
-      }
-      const amount = Number(unit.amount)
-      if (unit.name.trim() === '' || !Number.isFinite(amount) || amount <= 0) {
-        onError(`Each portion needs a name and an amount in ${symbol} above 0`)
-        return
-      }
-      namedUnits.push({ name: unit.name.trim(), amount })
+    const portions = parsePortions(units, symbol)
+    if (!portions.ok) {
+      onError(portions.message)
+      return
     }
+    const namedUnits = portions.units.map(({ name: unitName, amount }) => ({ name: unitName, amount }))
 
     const product: NewProduct = {
       name: name.trim(),
@@ -146,7 +101,7 @@ export function ManualProductForm({ barcode, onCreated, onBarcodeTaken, onError 
       <fieldset>
         <legend>Per 100 {symbol}, as on the label</legend>
         <div className="field-grid">
-          {NUTRIENT_FIELDS.map(({ field, label, unit }) => (
+          {CORE_FIELDS.map(({ field, label, unit }) => (
             <label key={field}>
               {label} ({unit})
               <input type="number" inputMode="decimal" min="0" step="any" value={nutrients[field]}
@@ -162,28 +117,7 @@ export function ManualProductForm({ barcode, onCreated, onBarcodeTaken, onError 
           onChange={(event) => setServingSize(event.target.value)} />
       </label>
 
-      <fieldset>
-        <legend>Named portions (optional)</legend>
-        {units.map((unit, index) => (
-          <div key={unit.key} className="unit-row">
-            <label>
-              Portion {index + 1} name
-              <input value={unit.name} placeholder="slice" maxLength={100}
-                onChange={(event) => changeUnit(unit.key, { name: event.target.value })} />
-            </label>
-            <label>
-              Portion {index + 1} in {symbol}
-              <input type="number" inputMode="decimal" min="0.001" step="any" value={unit.amount}
-                onChange={(event) => changeUnit(unit.key, { amount: event.target.value })} />
-            </label>
-            <button type="button" className="danger" aria-label={`Remove portion ${index + 1}`}
-              onClick={() => setUnits(units.filter((other) => other.key !== unit.key))}>
-              ×
-            </button>
-          </div>
-        ))}
-        <button type="button" onClick={addUnit}>+ Add a portion</button>
-      </fieldset>
+      <PortionRows rows={units} symbol={symbol} onChange={setUnits} />
 
       <button type="submit" className="primary" disabled={saving}>Save product</button>
     </form>

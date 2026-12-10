@@ -128,6 +128,9 @@ export function AddItem({ onLogged }: Props) {
             <p className="progress-note">Some nutrients are missing for this product, so totals may be low.</p>
           )}
           {productId !== null && <LogProduct key={productId} productId={productId} onLogged={onLogged} onError={setError} />}
+          {productId !== null && (
+            <a className="button" href={`#product=${productId}`}>Edit this product</a>
+          )}
           {outcome?.result === 'NOT_FOUND' && (
             <ManualProductForm
               barcode={outcome.barcode}
