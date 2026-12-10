@@ -38,3 +38,4 @@ Home-network web app that tracks daily protein, fat, carbohydrates, salt, calori
 - Frontend tests and build: `cd frontend && npm test && npm run build`
 - Scanner (post-MVP, fake hardware): `cd scanner && python -m scanner --fake`
 - Local stack: `docker compose -f deploy/docker-compose.dev.yml up`
+- Production images and Pi stack: see `docs/deployment.md` (arm64 images built on the desktop, `deploy/docker-compose.yml`, `deploy/smoke-test.sh`)

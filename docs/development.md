@@ -30,7 +30,7 @@ The endpoints are described in `docs/api.md`.
 
 ## Frontend
 
-The Vite development server forwards `/api` to the backend at `http://localhost:8080` (see `frontend/vite.config.ts`), so start the API first. In production nginx serves the React build and the API from one address.
+The Vite development server forwards `/api` to the backend at `http://localhost:8080` (see `frontend/vite.config.ts`), so start the API first. In production nginx serves the React build and the API from one address (`deploy/nginx.conf`, see `docs/deployment.md`). The upload limit there (`client_max_body_size`) must stay above `beepbite.scans.photo-max-size`.
 
 The app is mobile-first: one column on phones, two columns from 760 px wide. The dashboard (`src/App.tsx`) shows today only and reloads when the app returns to the foreground. The add-item screen opens at `#add`, so the browser's back button returns to the dashboard, which then reloads.
 
