@@ -239,6 +239,9 @@ export const api = {
   /** Newest first. An empty query lists every product. */
   products: (query: string, page: number) =>
     request<ProductPage>(`/api/products?query=${encodeURIComponent(query)}&page=${page}`),
+  /** The first products matching a typed name, for suggestions. */
+  suggestions: (query: string, size: number) =>
+    request<ProductPage>(`/api/products?query=${encodeURIComponent(query)}&page=0&size=${size}`),
   updateProduct: (id: number, update: ProductUpdate) =>
     request<ProductDetails>(`/api/products/${id}`, { method: 'PUT', body: JSON.stringify(update) }),
   water: () => request<Product>('/api/products/water'),

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, messageOf, type ProductListItem } from '../api.ts'
-import { baseUnitSymbol, formatNumber } from '../format.ts'
+import { formatKcalPer100 } from '../format.ts'
 
 /** How long typing must pause before the list is searched. */
 export const SEARCH_DELAY_MS = 300
@@ -72,6 +72,7 @@ export function ProductsPage() {
 
   return (
     <section className="card stack" aria-label="Product list">
+      <a className="button primary" href="#new-product">New product</a>
       <label>
         Search
         <input type="search" value={query} placeholder="Name, brand or barcode" maxLength={100}
@@ -96,11 +97,7 @@ export function ProductsPage() {
                 <span className="product-meta">
                   {[product.brand, product.barcode].filter(Boolean).join(' · ') || 'No brand or barcode'}
                 </span>
-                <span className="product-kcal">
-                  {product.caloriesPer100 === null
-                    ? '? kcal'
-                    : `${formatNumber(product.caloriesPer100, 0)} kcal / 100 ${baseUnitSymbol(product.baseUnit)}`}
-                </span>
+                <span className="product-kcal">{formatKcalPer100(product.caloriesPer100, product.baseUnit)}</span>
                 {product.builtin && <span className="badge">Built-in</span>}
                 {!product.builtin && product.userEdited && <span className="badge">Edited</span>}
               </a>
