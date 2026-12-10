@@ -85,8 +85,24 @@ describe('Day history', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Today' }))
 
     expect(await screen.findByRole('heading', { name: "Today's progress" })).toBeInTheDocument()
-    expect(window.location.hash).toBe('')
+    // The plain URL, without a bare '#'.
+    expect(window.location.href).toBe(`${window.location.origin}/`)
     expect(screen.getByRole('button', { name: '+ glass (250 ml)' })).toBeInTheDocument()
+  })
+
+  it('ignores the partial years a desktop date field reports while a year is typed', async () => {
+    const fetchMock = mockApi(ROUTES)
+    render(<App />)
+    const picker = await screen.findByLabelText('Shown day')
+
+    for (const value of ['0002-11-30', '0020-11-30', '0202-11-30']) {
+      fireEvent.change(picker, { target: { value } })
+    }
+    expect(window.location.hash).toBe('')
+    expect(calls(fetchMock).some((call) => call.includes('?date=0'))).toBe(false)
+
+    fireEvent.change(picker, { target: { value: '2026-11-30' } })
+    expect(await screen.findByText('Nothing was logged on this day.')).toBeInTheDocument()
   })
 
   it('returns to today with the next-day button from yesterday', async () => {
@@ -127,6 +143,36 @@ describe('Day history', () => {
 
     expect(await screen.findByRole('heading', { name: "Today's progress" })).toBeInTheDocument()
     expect(calls(fetchMock).some((call) => call.includes('2026-02-30'))).toBe(false)
+    expect(window.location.hash).toBe('')
+  })
+
+  it('stays on the add-item screen when a later day in the URL turns out to be today', async () => {
+    openAt('#day=2026-12-09')
+    let answerSummary: () => void = () => {}
+    const summaryAnswered = new Promise<void>((resolve) => {
+      answerSummary = resolve
+    })
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const path = String(input)
+      if (path === '/api/summary/daily?date=2026-12-09') {
+        await summaryAnswered
+        return new Response(JSON.stringify(SUMMARY))
+      }
+      const routes: Record<string, unknown> = { ...ROUTES, 'GET /api/entries?date=2026-12-09': [] }
+      return new Response(JSON.stringify(routes[`GET ${path}`] ?? null))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<App />)
+
+    // The user opens the add-item screen before the first day has loaded.
+    window.history.pushState(null, '', '/#add')
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    answerSummary()
+
+    expect(await screen.findByRole('heading', { name: 'Add item' })).toBeInTheDocument()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/summary/daily', expect.anything()))
+    expect(window.location.hash).toBe('#add')
+    expect(screen.getByRole('heading', { name: 'Add item' })).toBeInTheDocument()
   })
 
   it('picks a day with the date picker and words an empty day', async () => {

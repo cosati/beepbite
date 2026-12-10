@@ -67,9 +67,12 @@ function App() {
       }
       if (day !== null && day >= todayIn(nextSummary.timezone)) {
         // Today or a later day in the URL: show today, which follows the date when it changes.
-        clearHash()
         shownDay.current = null
-        setRoute({ view: 'dashboard', day: null })
+        // Only touch the URL while the dashboard is open, not after a switch to another screen.
+        if (routeOfHash().view === 'dashboard') {
+          clearHash()
+          setRoute({ view: 'dashboard', day: null })
+        }
         return loadDay()
       }
       setZone(nextSummary.timezone)
@@ -84,6 +87,10 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (window.location.hash.startsWith('#day=') && routeOfHash().day === null) {
+      // A date that does not exist, such as 2026-02-30: today is shown, so the URL says so.
+      clearHash()
+    }
     load()
     api.water().then(setWater).catch(() => setWater(null))
     // Reload when the app comes back to the foreground. When today is shown, this moves on to the
@@ -133,7 +140,15 @@ function App() {
   /** Shows another day. Each day is a history entry, so Back returns to the day before. */
   function showDay(day: string) {
     const today = zone ? todayIn(zone) : null
-    window.location.hash = today !== null && day >= today ? '' : `day=${day}`
+    if (today !== null && day >= today) {
+      if (window.location.hash !== '') {
+        // Setting the hash to '' would leave a bare '#'. Push the plain URL and announce it instead.
+        window.history.pushState(null, '', window.location.pathname + window.location.search)
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+      }
+      return
+    }
+    window.location.hash = `day=${day}`
   }
 
   function dismissError() {
