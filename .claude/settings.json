@@ -18,7 +18,12 @@
       "Bash(npm:*)",
       "Bash(npx:*)",
       "Bash(docker compose:*)",
-      "mcp__github"
+      "mcp__github",
+      "PowerShell(git checkout -q -b feat/targets-screen)",
+      "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-Object -Last 40; \"exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
+      "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-Object -Last 6; \"test exit $LASTEXITCODE\"; npm run build 2>&1 | Select-String -Pattern 'error|built in' ; \"build exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
+      "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-Object -Last 6; \"test exit $LASTEXITCODE\"; npm run build 2>&1 | Select-String -Pattern 'error|built in'; \"build exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
+      "PowerShell(git checkout -q main)"
     ],
     "deny": [
       "Bash(git push --force:*)",
