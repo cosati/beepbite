@@ -26,12 +26,18 @@ export function macroSlices(nutrients: NutrientSummary[]): MacroSlice[] {
   return slices.map((slice) => ({ ...slice, percent: total > 0 ? (slice.kcal / total) * 100 : 0 }))
 }
 
-export function MacroDonut({ nutrients }: { nutrients: NutrientSummary[] }) {
+export function MacroDonut({ nutrients, isToday = true }: { nutrients: NutrientSummary[]; isToday?: boolean }) {
   const slices = macroSlices(nutrients)
   const total = slices.reduce((sum, slice) => sum + slice.kcal, 0)
 
   if (total === 0) {
-    return <p className="empty">No calories from protein, carbohydrates or fat yet today.</p>
+    return (
+      <p className="empty">
+        {isToday
+          ? 'No calories from protein, carbohydrates or fat yet today.'
+          : 'No calories from protein, carbohydrates or fat on this day.'}
+      </p>
+    )
   }
 
   return (

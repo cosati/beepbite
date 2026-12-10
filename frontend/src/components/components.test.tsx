@@ -1,6 +1,15 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { formatDay, formatPortion, formatTime, fromLocalInput, toLocalInput } from '../format.ts'
+import {
+  addDays,
+  formatDay,
+  formatPortion,
+  formatTime,
+  fromLocalInput,
+  isCalendarDate,
+  toLocalInput,
+  todayIn,
+} from '../format.ts'
 import { CHEESE_ENTRY, nutrientLine } from '../test-api.ts'
 import { macroSlices } from './MacroDonut.tsx'
 import { ProgressBars } from './ProgressBars.tsx'
@@ -116,5 +125,26 @@ describe('format', () => {
 
   it('formats a calendar date without shifting it', () => {
     expect(formatDay('2026-12-07')).toBe('Monday 7 December')
+  })
+
+  it('finds today in the configured zone, not the browser zone', () => {
+    // 23:30 UTC on 7 December is already 8 December in Warsaw, still 7 December in New York.
+    const instant = Date.parse('2026-12-07T23:30:00Z')
+    expect(todayIn('Europe/Warsaw', instant)).toBe('2026-12-08')
+    expect(todayIn('America/New_York', instant)).toBe('2026-12-07')
+  })
+
+  it('checks calendar dates', () => {
+    expect(isCalendarDate('2026-12-07')).toBe(true)
+    expect(isCalendarDate('2028-02-29')).toBe(true)
+    expect(isCalendarDate('2026-02-29')).toBe(false)
+    expect(isCalendarDate('2026-13-01')).toBe(false)
+    expect(isCalendarDate('7.12.2026')).toBe(false)
+  })
+
+  it('adds days across months, years and summer time', () => {
+    expect(addDays('2026-12-01', -1)).toBe('2026-11-30')
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2026-03-29', 1)).toBe('2026-03-30')
   })
 })

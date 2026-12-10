@@ -97,6 +97,28 @@ export function fromLocalInput(value: string, zone: string): string {
   return new Date(wallAsUtc - zoneOffset(guess, zone)).toISOString()
 }
 
+/** Today's date in the zone, as YYYY-MM-DD. */
+export function todayIn(zone: string, now = Date.now()): string {
+  const wall = wallClock(now, zone)
+  return `${wall.year}-${wall.month}-${wall.day}`
+}
+
+/** A real calendar date written as YYYY-MM-DD (not 2026-02-30). */
+export function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false
+  }
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
+/** The YYYY-MM-DD date `days` days later (or earlier when negative). */
+export function addDays(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}
+
 /** A calendar date such as "Monday 7 December". */
 export function formatDay(date: string): string {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {

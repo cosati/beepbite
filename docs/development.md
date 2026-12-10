@@ -32,7 +32,7 @@ The endpoints are described in `docs/api.md`.
 
 The Vite development server forwards `/api` to the backend at `http://localhost:8080` (see `frontend/vite.config.ts`), so start the API first. In production nginx serves the React build and the API from one address (`deploy/nginx.conf`, see `docs/deployment.md`). The upload limit there (`client_max_body_size`) must stay above `beepbite.scans.photo-max-size`.
 
-The app is mobile-first: one column on phones, two columns from 760 px wide. The dashboard (`src/App.tsx`) shows today only and reloads when the app returns to the foreground. The add-item screen opens at `#add` and the daily targets at `#targets`, so the browser's back button returns to the dashboard, which then reloads.
+The app is mobile-first: one column on phones, two columns from 760 px wide. The dashboard (`src/App.tsx`) shows one day: today by default, or an earlier day at `#day=YYYY-MM-DD` (`src/components/DayNav.tsx` has previous and next day, a date picker and a "Today" button). Each day is a history entry, so the browser's back button and a reload keep it. Days come from `GET /api/summary/daily?date=` and `GET /api/entries?date=`, counted in the configured zone. Today in that zone (`todayIn` in `src/format.ts`) is the latest day: a later or invalid date in the URL shows today. The dashboard reloads when the app returns to the foreground: today moves on to the new date, an earlier day stays shown. On an earlier day the water quick-add is hidden, because new entries are always logged now; logging an item or saving targets returns to today. The add-item screen opens at `#add` and the daily targets at `#targets`, so the browser's back button returns to the dashboard, which then reloads.
 
 | File | Purpose |
 |---|---|
@@ -40,7 +40,7 @@ The app is mobile-first: one column on phones, two columns from 760 px wide. The
 | `src/format.ts` | Labels, units, numbers and times |
 | `src/components/ProgressBars.tsx` | Calories, protein, fat, carbohydrates, salt and water against the daily targets. The bar is full at the max, or at the min when there is no max, and a tick marks the min when both are set. It notes entries whose product lacks the nutrient |
 | `src/components/MacroDonut.tsx` | Calories from protein (4 kcal/g), carbohydrates (4 kcal/g) and fat (9 kcal/g), as a Recharts donut with a text legend |
-| `src/components/EntryList.tsx` | Today's entries with edit (time, quantity, unit) and delete. Editing keeps the meal label |
+| `src/components/EntryList.tsx` | The shown day's entries with edit (time, quantity, unit) and delete. Editing keeps the meal label |
 | `src/components/WaterQuickAdd.tsx` | One button per unit of the built-in water product. Water is shown in ml (1 g of water is 1 ml) |
 | `src/barcode.ts` | Checks a typed EAN-13, EAN-8 or UPC-A code (length and check digit) before it is sent, and turns UPC-A into EAN-13 with a leading 0, like the backend |
 | `src/components/AddItem.tsx` | The add-item screen: typed barcode (`source` `MANUAL`) or photo upload (`POST /api/scans/photo`), and a result banner. Green for `KNOWN`, `NEW` and a saved manual product, amber for `NOT_FOUND`, red for `ERROR`, `NO_BARCODE` and failed requests. Phones that support it vibrate. The photo field has `capture="environment"`, so phones open the camera and desktops a file picker |

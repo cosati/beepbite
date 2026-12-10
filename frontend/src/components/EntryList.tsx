@@ -8,14 +8,16 @@ interface Props {
   zone: string
   onChanged: () => void
   onError: (message: string) => void
+  /** False for an earlier day, which changes the empty-list wording. */
+  isToday?: boolean
 }
 
-export function EntryList({ entries, zone, onChanged, onError }: Props) {
+export function EntryList({ entries, zone, onChanged, onError, isToday = true }: Props) {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
 
   if (entries.length === 0) {
-    return <p className="empty">Nothing logged yet today.</p>
+    return <p className="empty">{isToday ? 'Nothing logged yet today.' : 'Nothing was logged on this day.'}</p>
   }
 
   async function remove(entry: Entry) {
