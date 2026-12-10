@@ -31,7 +31,8 @@
       "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npx tsc -b 2>&1 | Select-Object -First 15; \"tsc exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
       "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-String -Pattern '×|FAIL|Tests |Test Files|AssertionError|Unable' | Select-Object -First 15; \"exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
       "PowerShell(Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-String -Pattern '×|FAIL|Tests |Test Files|Error:|Unable' | Select-Object -First 20; \"test exit $LASTEXITCODE\"; npm run build 2>&1 | Select-String -Pattern 'error|built in'; \"build exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
-      "PowerShell(Set-Location E:\\\\BeepBite\\\\backend; .\\\\mvnw.cmd -q test 2>&1 | Select-String -Pattern 'Tests run:|FAIL|ERROR' | Select-Object -Last 8; \"mvn exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-String -Pattern 'Tests |FAIL'; \"npm exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)"
+      "PowerShell(Set-Location E:\\\\BeepBite\\\\backend; .\\\\mvnw.cmd -q test 2>&1 | Select-String -Pattern 'Tests run:|FAIL|ERROR' | Select-Object -Last 8; \"mvn exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite\\\\frontend; npm test 2>&1 | Select-String -Pattern 'Tests |FAIL'; \"npm exit $LASTEXITCODE\"; Set-Location E:\\\\BeepBite)",
+      "PowerShell(\\(Get-Content src/NewProducts.test.tsx -Raw\\).Replace\\(\"screen.findByRole\\('button', { name: /Log/ }\\)\", \"screen.findByRole\\('form', { name: 'Log Apple' }\\)\"\\) | Set-Content -NoNewline -Encoding utf8 src/NewProducts.test.tsx; npx vitest run 2>&1 | Select-String -Pattern '×|FAIL|Tests |Unable' | Select-Object -First 10; npx tsc -b 2>&1 | Select-Object -First 10; npm run lint 2>&1 | Select-Object -Last 8)"
     ],
     "deny": [
       "Bash(git push --force:*)",
