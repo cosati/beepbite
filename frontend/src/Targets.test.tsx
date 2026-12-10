@@ -141,6 +141,37 @@ describe('Targets screen', () => {
     expect(saltAttempts).toBe(2)
   })
 
+  it('does not resend a target the backend rounded, when retrying after a failure', async () => {
+    const proteinPuts: unknown[] = []
+    let saltAttempts = 0
+    mockApi({
+      ...BASE_ROUTES,
+      'PUT /api/targets/daily/PROTEIN': (body: unknown) => {
+        proteinPuts.push(body)
+        // The backend keeps 2 decimals.
+        return { body: { nutrient: 'PROTEIN', min: 130.56, max: null } }
+      },
+      'PUT /api/targets/daily/SALT': (body: unknown) => {
+        saltAttempts++
+        return saltAttempts === 1 ? { status: 503, body: {} } : { body: { nutrient: 'SALT', ...(body as object) } }
+      },
+    })
+    render(<App />)
+    await screen.findByRole('form', { name: 'Daily targets' })
+
+    const proteinMin = within(group('Protein (g)')).getByLabelText('Min')
+    fireEvent.change(proteinMin, { target: { value: '130.555' } })
+    fireEvent.change(within(group('Salt (g)')).getByLabelText('Max'), { target: { value: '6' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save targets' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Salt:')
+    expect(proteinMin).toHaveValue(130.56)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save targets' }))
+
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Daily targets' })).not.toBeInTheDocument())
+    expect(proteinPuts).toHaveLength(1)
+  })
+
   it('refuses a negative value', async () => {
     const fetchMock = mockApi(BASE_ROUTES)
     render(<App />)

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, messageOf, type Nutrient, type Target } from '../api.ts'
 import { DASHBOARD_NUTRIENTS, NUTRIENT_LABELS, nutrientUnit } from '../format.ts'
 
@@ -35,19 +35,29 @@ export function TargetsForm({ onSaved }: Props) {
   const [fields, setFields] = useState<Partial<Record<Nutrient, Bounds>>>({})
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // False after leaving the screen, so late answers change nothing.
+  const mounted = useRef(true)
 
   function load() {
     setError(null)
     api
       .dailyTargets()
       .then((targets) => {
-        setSaved(targets)
-        setFields(Object.fromEntries(targets.map((t) => [t.nutrient, { min: toField(t.min), max: toField(t.max) }])))
+        if (mounted.current) {
+          setSaved(targets)
+          setFields(Object.fromEntries(targets.map((t) => [t.nutrient, { min: toField(t.min), max: toField(t.max) }])))
+        }
       })
-      .catch((caught) => setError(messageOf(caught, 'Could not load the targets')))
+      .catch((caught) => mounted.current && setError(messageOf(caught, 'Could not load the targets')))
   }
 
-  useEffect(load, [])
+  useEffect(() => {
+    mounted.current = true
+    load()
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   function change(nutrient: Nutrient, bound: keyof Bounds, value: string) {
     setFields((current) => ({ ...current, [nutrient]: { ...current[nutrient]!, [bound]: value } }))
@@ -56,6 +66,15 @@ export function TargetsForm({ onSaved }: Props) {
   async function save(event: FormEvent) {
     event.preventDefault()
     if (!saved) {
+      return
+    }
+    // A number field reports text it cannot read (such as "1,5" in some browsers) as empty.
+    // Refuse it, instead of saving it as "no limit".
+    const unreadable = [...(event.currentTarget as HTMLFormElement).querySelectorAll('input')].some(
+      (input) => input.validity.badInput,
+    )
+    if (unreadable) {
+      setError('A field holds text that is not a number. Use a dot for decimals, such as 2.5')
       return
     }
     const changes: Target[] = []
@@ -81,16 +100,24 @@ export function TargetsForm({ onSaved }: Props) {
     setError(null)
     let current = saved
     for (const change of changes) {
+      let answer: Target
       try {
-        const answer = await api.setDailyTarget(change.nutrient, change.min, change.max)
-        // Keep what was saved, so a retry after a later failure sends only the rest.
-        current = current.map((target) => (target.nutrient === answer.nutrient ? answer : target))
-        setSaved(current)
+        answer = await api.setDailyTarget(change.nutrient, change.min, change.max)
       } catch (caught) {
-        setError(`${NUTRIENT_LABELS[change.nutrient]}: ${messageOf(caught, 'could not save the target')}`)
-        setSaving(false)
+        if (mounted.current) {
+          setError(`${NUTRIENT_LABELS[change.nutrient]}: ${messageOf(caught, 'could not save the target')}`)
+          setSaving(false)
+        }
         return
       }
+      if (!mounted.current) {
+        return
+      }
+      // Keep what was saved, as the backend rounded it (2 decimals), so a retry after a later
+      // failure sends only the rest.
+      current = current.map((target) => (target.nutrient === answer.nutrient ? answer : target))
+      setSaved(current)
+      setFields((fieldsNow) => ({ ...fieldsNow, [answer.nutrient]: { min: toField(answer.min), max: toField(answer.max) } }))
     }
     setSaving(false)
     onSaved()
