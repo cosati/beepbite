@@ -575,3 +575,32 @@ a.entry-name {
     grid-column: auto;
   }
 }
+
+/* Name suggestions on the add-item screen. */
+.suggestions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.suggestions li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.suggestions li:first-child {
+  border-top: none;
+}
+
+.suggestions li:hover,
+.suggestions li[aria-selected='true'] {
+  background: #edf0e8;
+}

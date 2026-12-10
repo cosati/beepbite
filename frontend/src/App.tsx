@@ -4,6 +4,7 @@ import { AddItem } from './components/AddItem.tsx'
 import { DayNav, FIRST_DAY } from './components/DayNav.tsx'
 import { EntryList } from './components/EntryList.tsx'
 import { MacroDonut } from './components/MacroDonut.tsx'
+import { NewProductPage } from './components/NewProductPage.tsx'
 import { ProductEditForm } from './components/ProductEditForm.tsx'
 import { ProductsPage } from './components/ProductsPage.tsx'
 import { ProgressBars } from './components/ProgressBars.tsx'
@@ -11,7 +12,7 @@ import { TargetsForm } from './components/TargetsForm.tsx'
 import { WaterQuickAdd } from './components/WaterQuickAdd.tsx'
 import { formatDay, isCalendarDate, todayIn } from './format.ts'
 
-type View = 'dashboard' | 'add' | 'targets' | 'products' | 'product'
+type View = 'dashboard' | 'add' | 'targets' | 'products' | 'product' | 'new-product'
 
 const TITLES: Record<View, string> = {
   dashboard: 'BeepBite',
@@ -19,6 +20,7 @@ const TITLES: Record<View, string> = {
   targets: 'Daily targets',
   products: 'Products',
   product: 'Edit product',
+  'new-product': 'New product',
 }
 
 interface Route {
@@ -31,7 +33,7 @@ interface Route {
 
 /**
  * The screen named by the URL hash, so the browser's back button and a reload keep it:
- * `#add`, `#targets`, `#products`, `#product=12`, `#day=2026-12-07` for an earlier day,
+ * `#add`, `#targets`, `#products`, `#new-product`, `#product=12`, `#day=2026-12-07` for an earlier day,
  * anything else for today.
  */
 function routeOfHash(): Route {
@@ -45,6 +47,9 @@ function routeOfHash(): Route {
   }
   if (hash === '#products') {
     return { ...screen, view: 'products' }
+  }
+  if (hash === '#new-product') {
+    return { ...screen, view: 'new-product' }
   }
   const productId = /^#product=(\d{1,15})$/.exec(hash)
   if (productId) {
@@ -161,8 +166,11 @@ function App() {
     load()
   }
 
-  /** After saving a product: back to the screen it was opened from, else the product list. */
-  function backFromProduct() {
+  /**
+   * After saving a product: back to the screen it was opened from, else the product list. A new
+   * product is listed first there, as the list shows the newest first.
+   */
+  function backFromProductForm() {
     if (navigatedInApp.current) {
       window.history.back()
     } else {
@@ -214,7 +222,9 @@ function App() {
           </nav>
         ) : (
           <nav className="head-actions">
-            {route.view === 'product' && <a className="button" href="#products">All products</a>}
+            {(route.view === 'product' || route.view === 'new-product') && (
+              <a className="button" href="#products">All products</a>
+            )}
             <a className="button" href="#">Back to today</a>
           </nav>
         )}
@@ -227,8 +237,10 @@ function App() {
       {route.view === 'products' && <ProductsPage />}
 
       {route.view === 'product' && route.productId !== null && (
-        <ProductEditForm key={route.productId} productId={route.productId} onSaved={backFromProduct} />
+        <ProductEditForm key={route.productId} productId={route.productId} onSaved={backFromProductForm} />
       )}
+
+      {route.view === 'new-product' && <NewProductPage onCreated={backFromProductForm} />}
 
       {route.view === 'dashboard' && today && (
         <DayNav day={route.day ?? today} today={today} onChange={showDay} />

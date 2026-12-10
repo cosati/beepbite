@@ -1,22 +1,32 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError, api, messageOf, type BaseUnit, type NewProduct, type Product } from '../api.ts'
+import { checkBarcode } from '../barcode.ts'
 import { baseUnitSymbol } from '../format.ts'
 import { NUTRIENT_FIELDS, PortionRows, optionalNumber, parseNutrients, parsePortions, type PortionRow } from './productFields.tsx'
 
 interface Props {
-  /** The normalized barcode the scan did not find. Saved with the product. */
-  barcode: string | null
+  /**
+   * The normalized barcode a scan did not find, saved with the product. Without it the form has
+   * an optional barcode field, for products added on their own.
+   */
+  scannedBarcode?: string
+  /** The name typed before, when nothing matched it. */
+  initialName?: string
   onCreated: (product: Product) => void
-  /** The backend answered 409: another product has the barcode now. */
-  onBarcodeTaken: () => void
+  /** The backend answered 409 for the scanned barcode: another product has it now. */
+  onBarcodeTaken?: () => void
   onError: (message: string) => void
 }
 
 const CORE_FIELDS = NUTRIENT_FIELDS.filter((field) => field.core)
 
-/** Creates a product by hand, for a barcode that no provider knows. The backend checks the ranges. */
-export function ManualProductForm({ barcode, onCreated, onBarcodeTaken, onError }: Props) {
-  const [name, setName] = useState('')
+/**
+ * Creates a product by hand: for a barcode that no provider knows, or on its own (fruit,
+ * home-made food) with an optional barcode. The backend checks the ranges.
+ */
+export function ManualProductForm({ scannedBarcode, initialName = '', onCreated, onBarcodeTaken, onError }: Props) {
+  const [name, setName] = useState(initialName)
+  const [typedBarcode, setTypedBarcode] = useState('')
   const [brand, setBrand] = useState('')
   const [baseUnit, setBaseUnit] = useState<BaseUnit>('GRAM')
   const [nutrients, setNutrients] = useState<Record<string, string>>(
@@ -51,6 +61,15 @@ export function ManualProductForm({ barcode, onCreated, onBarcodeTaken, onError 
       return
     }
     const namedUnits = portions.units.map(({ name: unitName, amount }) => ({ name: unitName, amount }))
+    let barcode: string | null = scannedBarcode ?? null
+    if (scannedBarcode === undefined && typedBarcode.trim() !== '') {
+      const check = checkBarcode(typedBarcode)
+      if (!check.ok) {
+        onError(check.message)
+        return
+      }
+      barcode = check.barcode
+    }
 
     const product: NewProduct = {
       name: name.trim(),
@@ -69,7 +88,7 @@ export function ManualProductForm({ barcode, onCreated, onBarcodeTaken, onError 
     try {
       onCreated(await api.createProduct(product))
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409 && barcode) {
+      if (error instanceof ApiError && error.status === 409 && scannedBarcode && onBarcodeTaken) {
         // Another product got this barcode meanwhile (for example from another phone): look it up again.
         onBarcodeTaken()
         return
@@ -81,11 +100,18 @@ export function ManualProductForm({ barcode, onCreated, onBarcodeTaken, onError 
 
   return (
     <form className="stack" onSubmit={save} aria-label="New product">
-      {barcode && <p className="empty">Barcode {barcode}</p>}
+      {scannedBarcode && <p className="empty">Barcode {scannedBarcode}</p>}
       <label>
         Name
         <input value={name} onChange={(event) => setName(event.target.value)} maxLength={255} required />
       </label>
+      {scannedBarcode === undefined && (
+        <label>
+          Barcode (optional)
+          <input value={typedBarcode} inputMode="numeric" autoComplete="off" placeholder="EAN-13, EAN-8 or UPC-A"
+            onChange={(event) => setTypedBarcode(event.target.value)} />
+        </label>
+      )}
       <label>
         Brand (optional)
         <input value={brand} onChange={(event) => setBrand(event.target.value)} maxLength={255} />

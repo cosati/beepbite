@@ -32,6 +32,13 @@ export function baseUnitSymbol(baseUnit: BaseUnit): string {
   return baseUnit === 'GRAM' ? 'g' : 'ml'
 }
 
+/** "350 kcal / 100 g", or "? kcal" when the calories are not known. */
+export function formatKcalPer100(caloriesPer100: number | null, baseUnit: BaseUnit): string {
+  return caloriesPer100 === null
+    ? '? kcal'
+    : `${formatNumber(caloriesPer100, 0)} kcal / 100 ${baseUnitSymbol(baseUnit)}`
+}
+
 /** "2 slice (40 g)" or "150 g". */
 export function formatPortion(entry: Entry): string {
   const symbol = baseUnitSymbol(entry.product.baseUnit)
