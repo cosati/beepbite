@@ -12,4 +12,6 @@ dist/
 .env.*
 !.env.example
 *.log
+beepbite-images.tar
+*.dump
 .vscode/
