@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, messageOf, type DailySummary, type Entry, type Product } from './api.ts'
 import { AddItem } from './components/AddItem.tsx'
-import { DayNav } from './components/DayNav.tsx'
+import { DayNav, FIRST_DAY } from './components/DayNav.tsx'
 import { EntryList } from './components/EntryList.tsx'
 import { MacroDonut } from './components/MacroDonut.tsx'
 import { ProgressBars } from './components/ProgressBars.tsx'
@@ -32,7 +32,7 @@ function routeOfHash(): Route {
     return { view: 'targets', day: null }
   }
   const day = hash.startsWith('#day=') ? hash.slice('#day='.length) : null
-  return { view: 'dashboard', day: day && isCalendarDate(day) ? day : null }
+  return { view: 'dashboard', day: day && isCalendarDate(day) && day >= FIRST_DAY ? day : null }
 }
 
 /** Drops the hash, so the URL shows today. */

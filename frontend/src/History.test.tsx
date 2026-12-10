@@ -136,6 +136,16 @@ describe('Day history', () => {
     expect(screen.getByText('Cheese')).toBeInTheDocument()
   })
 
+  it('shows today for a day before the earliest one', async () => {
+    openAt('#day=1999-06-01')
+    const fetchMock = mockApi(ROUTES)
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: "Today's progress" })).toBeInTheDocument()
+    expect(calls(fetchMock).some((call) => call.includes('1999'))).toBe(false)
+    expect(window.location.hash).toBe('')
+  })
+
   it('shows today for a date that does not exist', async () => {
     openAt('#day=2026-02-30')
     const fetchMock = mockApi(ROUTES)
