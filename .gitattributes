@@ -1,0 +1,2 @@
+# Shell scripts run in Linux containers and Git Bash, which do not accept CRLF line endings.
+*.sh text eol=lf

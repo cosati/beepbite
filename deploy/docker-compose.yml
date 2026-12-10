@@ -1,0 +1,59 @@
+# Production stack for the Raspberry Pi (see docs/deployment.md).
+# The backend and web images are built on the desktop and loaded on the Pi. This file has no
+# build sections, so the Pi never builds them.
+# Memory budget (docs/PROJECT_PLAN.md, section 9): the limits below add up to about 700 MB, and
+# the containers normally use much less.
+
+name: beepbite
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    environment:
+      POSTGRES_DB: beepbite
+      POSTGRES_USER: beepbite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres.conf:/etc/postgresql/postgresql.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U beepbite -d beepbite"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 160m
+
+  backend:
+    image: beepbite-backend:${BEEPBITE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/beepbite
+      DATABASE_USERNAME: beepbite
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      BEEPBITE_TIMEZONE: ${BEEPBITE_TIMEZONE:-Europe/Warsaw}
+      SPRING_MAIN_LAZY_INITIALIZATION: "true"
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      JAVA_TOOL_OPTIONS: >-
+        -Xmx256m -Xss512k -XX:+UseSerialGC
+        -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m
+        -XX:MaxDirectMemorySize=32m
+    mem_limit: 480m
+
+  web:
+    image: beepbite-web:${BEEPBITE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${BEEPBITE_HTTP_PORT:-80}:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    mem_limit: 64m
+
+volumes:
+  postgres-data:
