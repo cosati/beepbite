@@ -14,7 +14,7 @@ To enable more work, move items from **Backlog** into **Active**. Add acceptance
 - [x] 6. Frontend dashboard: today's progress bars, calories-by-macro donut (Recharts), entry list with edit and delete, water quick-add. Mobile-first, works on desktop.
 - [x] 7. Frontend add-item screen: typed barcode with checksum validation, photo upload (opens the camera on phones), result banners, manual product form for `NOT_FOUND`.
 - [x] 8. Deployment on the Pi: production Compose stack (backend, Postgres, nginx serving the React build), memory limits, `deploy/postgres.conf`, `docs/deployment.md`, README Pi quick start. Build arm64 images on the desktop.
-- [ ] 9. Frontend targets screen: set the daily min and max per nutrient (`GET /api/targets/daily`, `PUT /api/targets/daily/{nutrient}`), opened from the dashboard.
+- [x] 9. Frontend targets screen: set the daily min and max per nutrient (`GET /api/targets/daily`, `PUT /api/targets/daily/{nutrient}`), opened from the dashboard.
   - An empty field means no bound. Clearing both removes the target.
   - Units are shown per nutrient (kcal, g, ml for water). The backend's validation message is shown when a value is refused.
   - Back on the dashboard, the progress bars use the new targets. No backend change expected.

@@ -32,7 +32,7 @@ The endpoints are described in `docs/api.md`.
 
 The Vite development server forwards `/api` to the backend at `http://localhost:8080` (see `frontend/vite.config.ts`), so start the API first. In production nginx serves the React build and the API from one address (`deploy/nginx.conf`, see `docs/deployment.md`). The upload limit there (`client_max_body_size`) must stay above `beepbite.scans.photo-max-size`.
 
-The app is mobile-first: one column on phones, two columns from 760 px wide. The dashboard (`src/App.tsx`) shows today only and reloads when the app returns to the foreground. The add-item screen opens at `#add`, so the browser's back button returns to the dashboard, which then reloads.
+The app is mobile-first: one column on phones, two columns from 760 px wide. The dashboard (`src/App.tsx`) shows today only and reloads when the app returns to the foreground. The add-item screen opens at `#add` and the daily targets at `#targets`, so the browser's back button returns to the dashboard, which then reloads.
 
 | File | Purpose |
 |---|---|
@@ -45,6 +45,7 @@ The app is mobile-first: one column on phones, two columns from 760 px wide. The
 | `src/barcode.ts` | Checks a typed EAN-13, EAN-8 or UPC-A code (length and check digit) before it is sent, and turns UPC-A into EAN-13 with a leading 0, like the backend |
 | `src/components/AddItem.tsx` | The add-item screen: typed barcode (`source` `MANUAL`) or photo upload (`POST /api/scans/photo`), and a result banner. Green for `KNOWN`, `NEW` and a saved manual product, amber for `NOT_FOUND`, red for `ERROR`, `NO_BARCODE` and failed requests. Phones that support it vibrate. The photo field has `capture="environment"`, so phones open the camera and desktops a file picker |
 | `src/components/LogProduct.tsx` | Logs a found product for now, starting from its default portion (`GET /api/products/{id}/default-portion`) |
+| `src/components/TargetsForm.tsx` | The daily targets screen: min and max per nutrient (`GET /api/targets/daily`), empty for no limit. Saving checks that min is not above max, sends `PUT /api/targets/daily/{nutrient}` only for the changed nutrients, shows the backend's message when one is refused, and returns to the dashboard. A target saved before a failure is not sent again on retry |
 | `src/components/ManualProductForm.tsx` | Creates a product for a `NOT_FOUND` barcode (`POST /api/products`), with nutrients per 100 g or ml, an optional serving size and named portions. The backend checks the ranges and its message is shown |
 
 Times are shown and edited in the configured zone, not the browser's. The daily summary answers it as `timezone` (from `beepbite.timezone`), and `src/format.ts` converts with `Intl.DateTimeFormat`, including summer time, so an entry always appears on the day the backend counts it.
