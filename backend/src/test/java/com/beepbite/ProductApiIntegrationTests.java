@@ -94,6 +94,38 @@ class ProductApiIntegrationTests {
     }
 
     @Test
+    void swapsUnitNamesAndRenamesAUnitToMakeRoomForANewOne() {
+        ProductResponse cake = create(tag + " cake", null, List.of(unit("slice", 80), unit("piece", 40)));
+        long sliceId = unitId(cake, "slice");
+        long pieceId = unitId(cake, "piece");
+        EntryResponse entry = logEntry(cake.id(), 1, sliceId);
+
+        // The two units swap names, and one of them also changes its amount.
+        Map<String, Object> swap = values(cake.name(), null, 5);
+        swap.put("units", List.of(
+                Map.of("id", sliceId, "name", "piece", "amount", 90),
+                Map.of("id", pieceId, "name", "slice", "amount", 40)));
+        ResponseEntity<ProductResponse> swapped = put(cake.id(), swap, ProductResponse.class);
+        assertEquals(HttpStatus.OK, swapped.getStatusCode());
+        assertEquals(sliceId, unitId(swapped.getBody(), "piece"));
+        assertEquals(pieceId, unitId(swapped.getBody(), "slice"));
+        EntryResponse after = rest.getForObject("/api/entries/" + entry.id(), EntryResponse.class);
+        assertEquals(0, new BigDecimal("90").compareTo(after.amount()));
+
+        // A unit is renamed and a new unit takes its old name.
+        Map<String, Object> rename = values(cake.name(), null, 5);
+        rename.put("units", List.of(
+                Map.of("id", sliceId, "name", "big piece", "amount", 90),
+                Map.of("id", pieceId, "name", "slice", "amount", 40),
+                Map.of("name", "piece", "amount", 20)));
+        ResponseEntity<ProductResponse> renamed = put(cake.id(), rename, ProductResponse.class);
+        assertEquals(HttpStatus.OK, renamed.getStatusCode());
+        assertEquals(sliceId, unitId(renamed.getBody(), "big piece"));
+        assertEquals(List.of("big piece", "piece", "slice"),
+                renamed.getBody().units().stream().map(ProductResponse.Unit::name).sorted().toList());
+    }
+
+    @Test
     void refusesToEditTheWaterProductOrChangeTheBaseUnit() {
         ProductResponse water = rest.getForObject("/api/products/water", ProductResponse.class);
         assertEquals(HttpStatus.CONFLICT, put(water.id(), values("Water", null, 0), String.class).getStatusCode());

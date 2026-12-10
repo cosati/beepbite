@@ -62,7 +62,9 @@ export function ProductsPage() {
         setHasMore(answer.hasMore)
       }
     } catch (caught) {
-      setError(messageOf(caught, 'Could not load more products'))
+      if (searchNumber === latestSearch.current) {
+        setError(messageOf(caught, 'Could not load more products'))
+      }
     } finally {
       setLoadingMore(false)
     }

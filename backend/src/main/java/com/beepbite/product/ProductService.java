@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -123,12 +124,12 @@ public class ProductService {
         }
         product.setName(requiredText(request.name(), "name", 255));
         applyValues(product, request);
-        replaceUnits(product, request.units());
         try {
+            replaceUnits(product, request.units());
             return ProductResponse.from(productRepository.saveAndFlush(product));
         } catch (DataIntegrityViolationException exception) {
-            // Two units swapped their names, which the database checks one row at a time.
-            throw new ConflictException("Save the renamed portions one at a time");
+            // Only a concurrent change gets here, such as an entry logged with a removed unit.
+            throw new ConflictException("The product changed while it was saved. Reload it and try again");
         }
     }
 
@@ -189,7 +190,8 @@ public class ProductService {
             }
         }
 
-        // Remove first and write that, so a new unit may take the name of a removed one.
+        // Check everything before changing anything.
+        List<ProductUnit> removed = new ArrayList<>();
         for (ProductUnit unit : existing.values()) {
             if (!kept.containsKey(unit.getId())) {
                 long entries = productUnitRepository.countEntriesUsing(unit.getId());
@@ -197,14 +199,11 @@ public class ProductService {
                     throw new ConflictException("The portion \"" + unit.getName() + "\" is used by " + entries
                             + (entries == 1 ? " entry" : " entries") + " and cannot be removed");
                 }
-                product.getUnits().remove(unit);
+                removed.add(unit);
             }
         }
-        productRepository.flush();
-
         for (ProductUpdateRequest.Unit change : kept.values()) {
             ProductUnit unit = existing.get(change.id());
-            unit.setName(change.name());
             if (unit.getAmount().compareTo(change.amount()) != 0) {
                 BigDecimal largest = productUnitRepository.largestEntryQuantity(unit.getId())
                         .multiply(change.amount());
@@ -213,10 +212,35 @@ public class ProductService {
                             + change.name() + "\", an entry would be above " + MAX_PORTION.toPlainString()
                             + " g or ml");
                 }
+            }
+        }
+
+        // The database checks unique names row by row, and Hibernate writes inserts before updates.
+        // So write in steps: removals, renamed units under a temporary name, the final names and
+        // amounts, then the new units. Units may then swap names or take a removed unit's name.
+        product.getUnits().removeAll(removed);
+        productRepository.flush();
+        boolean renamed = false;
+        for (ProductUpdateRequest.Unit change : kept.values()) {
+            ProductUnit unit = existing.get(change.id());
+            if (!unit.getName().equals(change.name())) {
+                unit.setName(UUID.randomUUID().toString());
+                renamed = true;
+            }
+        }
+        if (renamed) {
+            productRepository.flush();
+        }
+        for (ProductUpdateRequest.Unit change : kept.values()) {
+            ProductUnit unit = existing.get(change.id());
+            unit.setName(change.name());
+            if (unit.getAmount().compareTo(change.amount()) != 0) {
                 unit.setAmount(change.amount());
+                // Flushes the units first (flushAutomatically).
                 productUnitRepository.updateEntryAmounts(unit.getId(), change.amount());
             }
         }
+        productRepository.flush();
         added.forEach(product::addUnit);
     }
 
