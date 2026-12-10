@@ -30,6 +30,13 @@ export interface DailySummary {
   nutrients: NutrientSummary[]
 }
 
+/** A daily target. A null bound is not set. */
+export interface Target {
+  nutrient: Nutrient
+  min: number | null
+  max: number | null
+}
+
 export interface Unit {
   id: number
   name: string
@@ -192,4 +199,7 @@ export const api = {
   updateEntry: (id: number, update: EntryUpdate) =>
     request<Entry>(`/api/entries/${id}`, { method: 'PUT', body: JSON.stringify(update) }),
   deleteEntry: (id: number) => request<void>(`/api/entries/${id}`, { method: 'DELETE' }),
+  dailyTargets: () => request<Target[]>('/api/targets/daily'),
+  setDailyTarget: (nutrient: Nutrient, min: number | null, max: number | null) =>
+    request<Target>(`/api/targets/daily/${nutrient}`, { method: 'PUT', body: JSON.stringify({ min, max }) }),
 }

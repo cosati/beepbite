@@ -4,19 +4,29 @@ import { AddItem } from './components/AddItem.tsx'
 import { EntryList } from './components/EntryList.tsx'
 import { MacroDonut } from './components/MacroDonut.tsx'
 import { ProgressBars } from './components/ProgressBars.tsx'
+import { TargetsForm } from './components/TargetsForm.tsx'
 import { WaterQuickAdd } from './components/WaterQuickAdd.tsx'
 import { formatDay } from './format.ts'
 
-type View = 'dashboard' | 'add'
+type View = 'dashboard' | 'add' | 'targets'
+
+const TITLES: Record<View, string> = { dashboard: 'BeepBite', add: 'Add item', targets: 'Daily targets' }
 
 /** The screen named by the URL hash, so the browser's back button returns to the dashboard. */
 function viewOfHash(): View {
-  return window.location.hash === '#add' ? 'add' : 'dashboard'
+  switch (window.location.hash) {
+    case '#add':
+      return 'add'
+    case '#targets':
+      return 'targets'
+    default:
+      return 'dashboard'
+  }
 }
 
 /**
  * Today's dashboard (progress against targets, calories by macro, entries and water quick-add),
- * and the add-item screen at `#add`.
+ * the add-item screen at `#add` and the daily targets at `#targets`.
  */
 function App() {
   const [view, setView] = useState<View>(viewOfHash)
@@ -70,6 +80,14 @@ function App() {
     }
   }, [load])
 
+  /** After logging an item or saving targets: show the dashboard with the change. */
+  function backToDashboard() {
+    // Replace the screen's history entry, so Back afterwards does not reopen it.
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    setView('dashboard')
+    load()
+  }
+
   function dismissError() {
     setError(null)
     if (!summary) {
@@ -83,25 +101,21 @@ function App() {
       <header className="page-head">
         <div>
           <p className="eyebrow">{summary ? formatDay(summary.date) : 'Today'}</p>
-          <h1>{view === 'add' ? 'Add item' : 'BeepBite'}</h1>
+          <h1>{TITLES[view]}</h1>
         </div>
-        {view === 'add' ? (
-          <a className="button" href="#">Back to today</a>
+        {view === 'dashboard' ? (
+          <nav className="head-actions">
+            <a className="button" href="#targets">Targets</a>
+            <a className="button primary" href="#add">+ Add item</a>
+          </nav>
         ) : (
-          <a className="button primary" href="#add">+ Add item</a>
+          <a className="button" href="#">Back to today</a>
         )}
       </header>
 
-      {view === 'add' && (
-        <AddItem
-          onLogged={() => {
-            // Replace the #add history entry, so Back after logging does not reopen the screen.
-            window.history.replaceState(null, '', window.location.pathname + window.location.search)
-            setView('dashboard')
-            load()
-          }}
-        />
-      )}
+      {view === 'add' && <AddItem onLogged={backToDashboard} />}
+
+      {view === 'targets' && <TargetsForm onSaved={backToDashboard} />}
 
       {view === 'dashboard' && error && (
         <div className="banner error" role="alert">

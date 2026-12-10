@@ -469,6 +469,15 @@ legend {
   gap: 10px;
 }
 
+.head-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.target-note {
+  font-size: 0.8rem;
+}
+
 .unit-row {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
