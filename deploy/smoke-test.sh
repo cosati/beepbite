@@ -20,6 +20,18 @@ check() {
   fi
 }
 
+# After "docker compose up" the backend needs a while to start (up to a minute on the Pi), and
+# nginx answers 502 until then. Wait for it before checking.
+waited=0
+while [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$BASE_URL/api/targets/daily")" != "200" ]; do
+  if [ "$waited" -ge 180 ]; then
+    echo "backend did not answer within 180 s"
+    break
+  fi
+  sleep 5
+  waited=$((waited + 5))
+done
+
 check "web app" 200 "$BASE_URL/"
 check "app route falls back to index.html" 200 "$BASE_URL/some/client/route"
 check "daily summary" 200 "$BASE_URL/api/summary/daily"

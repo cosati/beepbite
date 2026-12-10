@@ -14,7 +14,7 @@ BeepBite has no login and is meant for your home network only. Do not make it re
 
 ## Before the first deployment
 
-On the Pi, follow `docs/pi-setup.md` up to section 11: 64-bit Raspberry Pi OS Lite, SSH, Docker with the log limits, and zram swap. The commands below assume the SSH shortcut `beepbite` from that guide.
+On the Pi, follow `docs/pi-setup.md` sections 1 to 7, 10 and 11: 64-bit Raspberry Pi OS Lite, SSH, Docker with the log limits, and zram swap. The camera and hardware libraries (sections 8 and 9) are not needed for the MVP. The commands below assume the SSH shortcut `beepbite` from that guide.
 
 On the desktop you need Docker 28 or newer with `buildx` (Docker Desktop includes it). Older versions do not have `docker save --platform`. Building for `linux/arm64` on an x86 desktop needs no emulation: the jar and the React build are built on the desktop's own platform and only copied into the arm64 runtime images.
 
@@ -51,7 +51,7 @@ On the desktop you need Docker 28 or newer with `buildx` (Docker Desktop include
    docker compose -f deploy/docker-compose.yml ps
    sh deploy/smoke-test.sh
    ```
-   The smoke test only reads (it creates no entries or products) and ends with `all checks passed`. The first API request after a start is slower, because the backend creates most of its parts on first use (lazy initialization) to save memory.
+   The smoke test waits up to 3 minutes for the backend to start, only reads (it creates no entries or products) and ends with `all checks passed`. The first API request after a start is slower, because the backend creates most of its parts on first use (lazy initialization) to save memory.
 
 4. Open `http://beepbite.local` on your phone or desktop (add `:<port>` if you changed `BEEPBITE_HTTP_PORT`).
 
@@ -71,13 +71,15 @@ On the desktop you need Docker 28 or newer with `buildx` (Docker Desktop include
    ```
    `git pull` brings changes to `deploy/` (Compose, nginx and Postgres settings). `up -d` recreates only the containers whose image or settings changed. Database migrations run when the new backend starts.
 
-To roll back, point `latest` at the previous images again and restart:
+To roll back, stop the backend, point `latest` at the previous images again and, if `git pull` changed files in `deploy/`, check out the previous commit of them too:
 ```bash
+cd ~/BeepBite
+docker compose -f deploy/docker-compose.yml stop backend
 docker tag beepbite-backend:previous beepbite-backend:latest
 docker tag beepbite-web:previous beepbite-web:latest
-docker compose -f deploy/docker-compose.yml up -d
+git checkout HEAD@{1} -- deploy/
 ```
-`latest` then holds the good images again, so the next update keeps them as `previous`. A rollback across a database migration also needs the backup taken before the update, because Flyway migrations only go forward: restore it after rolling back.
+If the update added a database migration, restore the backup taken before the update now (the `pg_restore` line in [Backup and restore](#backup-and-restore)), because Flyway migrations only go forward. Then start everything with `docker compose -f deploy/docker-compose.yml up -d`. `latest` holds the good images again, so the next update keeps them as `previous`. These steps assume `BEEPBITE_TAG=latest`. Run `git checkout HEAD -- deploy/` before the next `git pull`.
 
 ## Backup and restore
 
