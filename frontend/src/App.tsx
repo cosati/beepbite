@@ -4,36 +4,57 @@ import { AddItem } from './components/AddItem.tsx'
 import { DayNav, FIRST_DAY } from './components/DayNav.tsx'
 import { EntryList } from './components/EntryList.tsx'
 import { MacroDonut } from './components/MacroDonut.tsx'
+import { ProductEditForm } from './components/ProductEditForm.tsx'
+import { ProductsPage } from './components/ProductsPage.tsx'
 import { ProgressBars } from './components/ProgressBars.tsx'
 import { TargetsForm } from './components/TargetsForm.tsx'
 import { WaterQuickAdd } from './components/WaterQuickAdd.tsx'
 import { formatDay, isCalendarDate, todayIn } from './format.ts'
 
-type View = 'dashboard' | 'add' | 'targets'
+type View = 'dashboard' | 'add' | 'targets' | 'products' | 'product'
 
-const TITLES: Record<View, string> = { dashboard: 'BeepBite', add: 'Add item', targets: 'Daily targets' }
+const TITLES: Record<View, string> = {
+  dashboard: 'BeepBite',
+  add: 'Add item',
+  targets: 'Daily targets',
+  products: 'Products',
+  product: 'Edit product',
+}
 
 interface Route {
   view: View
   /** The day the dashboard shows (YYYY-MM-DD), null for today. */
   day: string | null
+  /** The product being edited. */
+  productId: number | null
 }
 
 /**
  * The screen named by the URL hash, so the browser's back button and a reload keep it:
- * `#add`, `#targets`, `#day=2026-12-07` for an earlier day, anything else for today.
+ * `#add`, `#targets`, `#products`, `#product=12`, `#day=2026-12-07` for an earlier day,
+ * anything else for today.
  */
 function routeOfHash(): Route {
   const hash = window.location.hash
+  const screen = { day: null, productId: null }
   if (hash === '#add') {
-    return { view: 'add', day: null }
+    return { ...screen, view: 'add' }
   }
   if (hash === '#targets') {
-    return { view: 'targets', day: null }
+    return { ...screen, view: 'targets' }
+  }
+  if (hash === '#products') {
+    return { ...screen, view: 'products' }
+  }
+  const productId = /^#product=(\d{1,15})$/.exec(hash)
+  if (productId) {
+    return { ...screen, view: 'product', productId: Number(productId[1]) }
   }
   const day = hash.startsWith('#day=') ? hash.slice('#day='.length) : null
-  return { view: 'dashboard', day: day && isCalendarDate(day) && day >= FIRST_DAY ? day : null }
+  return { ...screen, view: 'dashboard', day: day && isCalendarDate(day) && day >= FIRST_DAY ? day : null }
 }
+
+const TODAY: Route = { view: 'dashboard', day: null, productId: null }
 
 /** Drops the hash, so the URL shows today. */
 function clearHash() {
@@ -56,6 +77,8 @@ function App() {
   const shownDay = useRef<string | null>(route.day)
   // Only the latest load may update the screen, so a slow older answer cannot overwrite a newer one.
   const latestLoad = useRef(0)
+  // True once the user moved between screens of the app, so the browser's Back stays in the app.
+  const navigatedInApp = useRef(false)
 
   const load = useCallback(async function loadDay(): Promise<void> {
     const loadNumber = ++latestLoad.current
@@ -71,7 +94,7 @@ function App() {
         // Only touch the URL while the dashboard is open, not after a switch to another screen.
         if (routeOfHash().view === 'dashboard') {
           clearHash()
-          setRoute({ view: 'dashboard', day: null })
+          setRoute(TODAY)
         }
         return loadDay()
       }
@@ -103,6 +126,7 @@ function App() {
     document.addEventListener('visibilitychange', onVisible)
     // Another day, or back on the dashboard after adding an item.
     const onHashChange = () => {
+      navigatedInApp.current = true
       const next = routeOfHash()
       if (next.view === 'dashboard' && next.day !== shownDay.current) {
         shownDay.current = next.day
@@ -133,8 +157,19 @@ function App() {
       setSummary(null)
       setEntries([])
     }
-    setRoute({ view: 'dashboard', day: null })
+    setRoute(TODAY)
     load()
+  }
+
+  /** After saving a product: back to the screen it was opened from, else the product list. */
+  function backFromProduct() {
+    if (navigatedInApp.current) {
+      window.history.back()
+    } else {
+      // Opened directly (a bookmark or a reload): there is no earlier screen of the app.
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#products`)
+      setRoute({ ...TODAY, view: 'products' })
+    }
   }
 
   /** Shows another day. Each day is a history entry, so Back returns to the day before. */
@@ -173,17 +208,27 @@ function App() {
         </div>
         {route.view === 'dashboard' ? (
           <nav className="head-actions">
+            <a className="button" href="#products">Products</a>
             <a className="button" href="#targets">Targets</a>
             <a className="button primary" href="#add">+ Add item</a>
           </nav>
         ) : (
-          <a className="button" href="#">Back to today</a>
+          <nav className="head-actions">
+            {route.view === 'product' && <a className="button" href="#products">All products</a>}
+            <a className="button" href="#">Back to today</a>
+          </nav>
         )}
       </header>
 
       {route.view === 'add' && <AddItem onLogged={backToDashboard} />}
 
       {route.view === 'targets' && <TargetsForm onSaved={backToDashboard} />}
+
+      {route.view === 'products' && <ProductsPage />}
+
+      {route.view === 'product' && route.productId !== null && (
+        <ProductEditForm key={route.productId} productId={route.productId} onSaved={backFromProduct} />
+      )}
 
       {route.view === 'dashboard' && today && (
         <DayNav day={route.day ?? today} today={today} onChange={showDay} />

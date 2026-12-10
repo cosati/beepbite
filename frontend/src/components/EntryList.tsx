@@ -55,7 +55,10 @@ export function EntryList({ entries, zone, onChanged, onError, isToday = true }:
           <li key={entry.id} className="entry">
             <time dateTime={entry.consumedAt}>{formatTime(entry.consumedAt, zone)}</time>
             <div className="entry-main">
-              <span className="entry-name">{entry.product.name}</span>
+              <a className="entry-name" href={`#product=${entry.product.id}`}
+                title={`Edit the product ${entry.product.name}`}>
+                {entry.product.name}
+              </a>
               <span className="entry-portion">{formatPortion(entry)}</span>
             </div>
             <span className="entry-kcal">

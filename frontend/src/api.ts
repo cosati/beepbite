@@ -53,6 +53,55 @@ export interface Product {
   units: Unit[]
 }
 
+/** Per 100 g or 100 ml, null when unknown. */
+export interface NutrientValues {
+  caloriesPer100: number | null
+  proteinPer100: number | null
+  fatPer100: number | null
+  carbohydratesPer100: number | null
+  saltPer100: number | null
+  waterPer100: number | null
+  sugarsPer100: number | null
+  saturatedFatPer100: number | null
+  fiberPer100: number | null
+}
+
+/** A product with all its values, as `GET /api/products/{id}` answers it. */
+export interface ProductDetails extends Product, NutrientValues {
+  barcode: string | null
+  source: string
+  servingSize: number | null
+  incomplete: boolean
+  userEdited: boolean
+}
+
+/** The new values of a product. Units with an `id` are kept, without one added, left out removed. */
+export interface ProductUpdate extends NutrientValues {
+  name: string
+  brand: string | null
+  servingSize: number | null
+  units: { id: number | null; name: string; amount: number }[]
+}
+
+export interface ProductListItem {
+  id: number
+  barcode: string | null
+  name: string
+  brand: string | null
+  source: string
+  baseUnit: BaseUnit
+  caloriesPer100: number | null
+  userEdited: boolean
+  builtin: boolean
+}
+
+export interface ProductPage {
+  items: ProductListItem[]
+  page: number
+  size: number
+  hasMore: boolean
+}
+
 export interface EntryNutrients {
   calories: number | null
   protein: number | null
@@ -186,6 +235,12 @@ export const api = {
   /** The entries of one day, oldest first. Without a date, today in the configured zone. */
   entries: (date: string | null = null) => request<Entry[]>(date ? `/api/entries?date=${date}` : '/api/entries'),
   product: (id: number) => request<Product>(`/api/products/${id}`),
+  productDetails: (id: number) => request<ProductDetails>(`/api/products/${id}`),
+  /** Newest first. An empty query lists every product. */
+  products: (query: string, page: number) =>
+    request<ProductPage>(`/api/products?query=${encodeURIComponent(query)}&page=${page}`),
+  updateProduct: (id: number, update: ProductUpdate) =>
+    request<ProductDetails>(`/api/products/${id}`, { method: 'PUT', body: JSON.stringify(update) }),
   water: () => request<Product>('/api/products/water'),
   defaultPortion: (productId: number) => request<DefaultPortion>(`/api/products/${productId}/default-portion`),
   createProduct: (product: NewProduct) =>
