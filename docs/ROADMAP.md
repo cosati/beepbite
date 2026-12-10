@@ -23,7 +23,7 @@ To enable more work, move items from **Backlog** into **Active**. Add acceptance
   - The shown day's progress bars, calories-by-macro donut and entry list (with edit and delete) come from `GET /api/summary/daily?date=` and `GET /api/entries?date=`.
   - The day is kept in the URL hash, so the browser's back button and a reload keep it. Returning to the app goes back to today only when today was shown.
   - Water quick-add and the add-item screen keep logging to now. On a past day, the quick-add buttons are hidden and a "Today" button returns to today. No backend change expected.
-- [ ] 11. Product editing: change a product's values after it was scanned or created.
+- [x] 11. Product editing: change a product's values after it was scanned or created.
   - Backend: `PUT /api/products/{id}` updates name, brand, nutrients per 100 g or ml, serving size and named units (add, rename, change amount, remove). The base unit (g or ml) cannot change. A unit used by entries cannot be removed (409). The built-in water product cannot be edited (409). Validation like `POST /api/products`.
   - Every edit sets the product's user-edited flag, so provider lookups never overwrite it (CLAUDE.md rule).
   - Backend: `GET /api/products?query=&page=` lists products (name, brand, barcode, source, user-edited flag), newest first, searchable by name, brand or barcode, paged (at most 50 per page).
