@@ -18,7 +18,7 @@ To enable more work, move items from **Backlog** into **Active**. Add acceptance
   - An empty field means no bound. Clearing both removes the target.
   - Units are shown per nutrient (kcal, g, ml for water). The backend's validation message is shown when a value is refused.
   - Back on the dashboard, the progress bars use the new targets. No backend change expected.
-- [ ] 10. Day history: the dashboard can show earlier days, not only today.
+- [x] 10. Day history: the dashboard can show earlier days, not only today.
   - Previous and next day buttons and a date picker. No days after today. Days are counted in the configured timezone, like the backend.
   - The shown day's progress bars, calories-by-macro donut and entry list (with edit and delete) come from `GET /api/summary/daily?date=` and `GET /api/entries?date=`.
   - The day is kept in the URL hash, so the browser's back button and a reload keep it. Returning to the app goes back to today only when today was shown.
