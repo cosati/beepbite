@@ -19,7 +19,7 @@ public record ManualProductRequest(
         BigDecimal saturatedFatPer100,
         BigDecimal fiberPer100,
         BigDecimal servingSize,
-        List<Unit> units) {
+        List<Unit> units) implements ProductValues {
 
     /** A named portion, such as "slice" = 20 g. {@code amount} is in the base unit. */
     public record Unit(String name, BigDecimal amount) {

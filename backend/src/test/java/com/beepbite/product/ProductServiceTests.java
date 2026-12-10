@@ -26,7 +26,9 @@ class ProductServiceTests {
     private final ProductRepository productRepository = mock(ProductRepository.class);
     private final UnknownBarcodeCache unknownBarcodeCache =
             new UnknownBarcodeCache(Duration.ofHours(1), Clock.systemUTC());
-    private final ProductService service = new ProductService(productRepository, unknownBarcodeCache);
+    private final ProductUnitRepository productUnitRepository = mock(ProductUnitRepository.class);
+    private final ProductService service =
+            new ProductService(productRepository, productUnitRepository, unknownBarcodeCache);
 
     @BeforeEach
     void saveReturnsTheProduct() {
@@ -129,6 +131,83 @@ class ProductServiceTests {
         when(productRepository.findById(42L)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class, () -> service.get(42L));
+    }
+
+    @Test
+    void refusesToEditABuiltInProduct() {
+        Product water = new Product("Water", "BUILTIN", BaseUnit.MILLILITER);
+        setField(water, "builtinKey", "WATER");
+        when(productRepository.findById(1L)).thenReturn(Optional.of(water));
+
+        ConflictException exception = assertThrows(ConflictException.class,
+                () -> service.update(1L, update("Water", BaseUnit.MILLILITER, List.of())));
+        assertEquals("The built-in product Water cannot be edited", exception.getMessage());
+        verify(productRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void marksAnEditedProviderProductUserEditedAndChecksItsValues() {
+        Product flakes = new Product("Flakes", "OPENFOODFACTS", BaseUnit.GRAM);
+        when(productRepository.findById(5L)).thenReturn(Optional.of(flakes));
+
+        ProductResponse edited = service.update(5L, update(" Corn flakes ", null, List.of()));
+
+        assertEquals("Corn flakes", edited.name());
+        assertEquals("OPENFOODFACTS", edited.source());
+        assertTrue(edited.userEdited());
+        assertTrue(edited.incomplete());
+
+        BadRequestException tooRich = assertThrows(BadRequestException.class, () -> service.update(5L,
+                new ProductUpdateRequest("Flakes", null, null, new BigDecimal("1001"), null, null, null, null,
+                        null, null, null, null, null, List.of())));
+        assertEquals("caloriesPer100 must be between 0 and 1000", tooRich.getMessage());
+        assertThrows(BadRequestException.class, () -> service.update(5L, update(" ", null, List.of())));
+    }
+
+    @Test
+    void refusesUnitsThatAreNotTheProducts() {
+        Product flakes = new Product("Flakes", "MANUAL", BaseUnit.GRAM);
+        when(productRepository.findById(5L)).thenReturn(Optional.of(flakes));
+
+        BadRequestException foreign = assertThrows(BadRequestException.class, () -> service.update(5L,
+                update("Flakes", null, List.of(new ProductUpdateRequest.Unit(99L, "bowl", BigDecimal.TEN)))));
+        assertEquals("Unit 99 does not belong to product null", foreign.getMessage());
+
+        BadRequestException twice = assertThrows(BadRequestException.class, () -> service.update(5L,
+                update("Flakes", null, List.of(
+                        new ProductUpdateRequest.Unit(null, "Bowl", BigDecimal.TEN),
+                        new ProductUpdateRequest.Unit(null, "bowl", BigDecimal.ONE)))));
+        assertEquals("Unit name \"bowl\" is used twice", twice.getMessage());
+    }
+
+    @Test
+    void checksSearchPagesAndEscapesWildcards() {
+        when(productRepository.search(any(), org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.anyLong())).thenReturn(List.of());
+
+        ProductPage page = service.search(" 50%_off\\ ", 2, 10);
+
+        assertEquals(2, page.page());
+        assertFalse(page.hasMore());
+        verify(productRepository).search("%50\\%\\_off\\\\%", 11, 20L);
+        assertThrows(BadRequestException.class, () -> service.search(null, -1, 10));
+        assertThrows(BadRequestException.class, () -> service.search(null, 0, 51));
+        assertThrows(BadRequestException.class, () -> service.search("x".repeat(101), 0, 10));
+    }
+
+    private static ProductUpdateRequest update(String name, BaseUnit baseUnit, List<ProductUpdateRequest.Unit> units) {
+        return new ProductUpdateRequest(name, null, baseUnit, null, null, null, null, null, null, null, null, null,
+                null, units);
+    }
+
+    private static void setField(Object target, String name, Object value) {
+        try {
+            java.lang.reflect.Field field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(target, value);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 
     private void assertBadRequest(ManualProductRequest request, String message) {

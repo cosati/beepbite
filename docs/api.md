@@ -174,6 +174,77 @@ The product is marked `incomplete` when calories, protein, fat or carbohydrates 
 
 Units are sorted by amount. HTTP 404 for an unknown id.
 
+### GET /api/products?query=&page=&size=
+
+Lists products, newest first. With `query`, only products whose name, brand or barcode contains it, ignoring case (`%` and `_` are plain characters). The built-in water product is listed too, with `builtin` true.
+
+```json
+{
+  "items": [
+    {
+      "id": 12,
+      "barcode": "4006381333931",
+      "name": "Cheese",
+      "brand": "Dairy Farm",
+      "source": "MANUAL",
+      "baseUnit": "GRAM",
+      "caloriesPer100": 350,
+      "userEdited": true,
+      "builtin": false
+    }
+  ],
+  "page": 0,
+  "size": 50,
+  "hasMore": false
+}
+```
+
+| Parameter | Rules |
+|---|---|
+| `query` | Optional, at most 100 characters, trimmed. Empty lists every product |
+| `page` | From 0, default 0 |
+| `size` | 1 to 50, default 50 |
+
+`hasMore` is true when the next page has products. HTTP 400 for a parameter outside its range.
+
+### PUT /api/products/{id}
+
+Replaces a product's values and named units, and answers the product like `GET /api/products/{id}`. The product is marked `userEdited`, so provider lookups never overwrite it. Past entries change with it: their nutrients are computed from the product's current values.
+
+```json
+{
+  "name": "Cheddar",
+  "brand": "Dairy Farm",
+  "caloriesPer100": 400,
+  "proteinPer100": 25,
+  "fatPer100": 33,
+  "carbohydratesPer100": 1.3,
+  "saltPer100": 1.8,
+  "waterPer100": null,
+  "sugarsPer100": null,
+  "saturatedFatPer100": null,
+  "fiberPer100": null,
+  "servingSize": 30,
+  "units": [
+    { "id": 31, "name": "thin slice", "amount": 15 },
+    { "name": "cube", "amount": 10 }
+  ]
+}
+```
+
+Every field is replaced: a missing or null nutrient becomes unknown. Name, brand, nutrients, serving size and unit names and amounts follow the rules of `POST /api/products`.
+
+| Field | Rules |
+|---|---|
+| `baseUnit` | Optional. The base unit cannot change: a different one gives 400 |
+| `barcode` | Ignored. The barcode is not changed here |
+| `units` | The product's units after the change. A unit with the `id` of one of the product's units keeps it (it may be renamed or get a new amount). A unit without `id` is added. Units left out are removed. An `id` of another product's unit gives 400 |
+
+When a unit gets a new amount, the entries that use it keep their quantity and their amount in g or ml is recomputed (2 slices of 15 g become 30 g). HTTP 400 when an entry would then be above 100000 g or ml.
+
+- HTTP 404 for an unknown product.
+- HTTP 409 for the built-in water product, which cannot be edited, and for removing a unit that entries use (change those entries first).
+
 ### GET /api/products/water
 
 The built-in water product (source `BUILTIN`, per 100 ml: water 100, everything else 0) with the units `glass` (250 ml) and `bottle` (500 ml). Use it for the water quick-add buttons: post an entry with its `id` and the unit's `id`.
