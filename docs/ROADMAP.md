@@ -29,12 +29,13 @@ To enable more work, move items from **Backlog** into **Active**. Add acceptance
   - Backend: `GET /api/products?query=&page=` lists products (name, brand, barcode, source, user-edited flag), newest first, searchable by name, brand or barcode, paged (at most 50 per page).
   - Frontend: a products page, opened from the dashboard, with the search and list. Each product opens the edit form. The same form is also reached from an entry's product and from a scan result. It says that past entries change too, because entries are computed from the product's current data (`docs/PROJECT_PLAN.md`, section 11).
   - Tests for both endpoints (including the 409 cases, the user-edited flag and paging) and for the page and form. `docs/api.md` and `docs/development.md` updated.
-- [ ] 12. Find products by name and add items without a barcode (fruit, vegetables, home-made food). Needs the product search of item 11.
+- [ ] 12. Add products without a barcode (fruit, vegetables, home-made food) and find products by name. Needs the products page and search of item 11.
+  - A "New product" button on the products page and on the add-item screen opens the manual product form on its own, not only after a scan answered `NOT_FOUND`. The barcode is an optional field there, checked like a typed barcode. Saving adds the product to the local database without logging anything, then shows it in the products page (or, from the add-item screen, offers to log it now). `POST /api/products` already accepts a missing barcode.
   - On the add-item screen, a name field suggests local products as you type: case-insensitive search on name and brand (`GET /api/products?query=`), from 2 characters, about 300 ms after the last keystroke, at most 10 suggestions showing name, brand and kcal per 100 g or ml. Only the latest answer is shown. Keyboard and touch both work.
   - Picking a suggestion opens the same log form as a found scan (default portion, quantity, unit).
   - When nothing fits, "Create a product" opens the manual product form without a barcode, with the typed name filled in (`POST /api/products` already accepts a missing barcode).
   - The typed-barcode and photo paths stay as they are. Suggestions come from the local database only: Open Food Facts is not searched as you type (its search API allows only about 10 requests a minute).
-  - Tests for suggestions (wait before searching, no match, latest answer wins, picking, creating without a barcode). `docs/development.md` updated.
+  - Tests for the "New product" form (with and without a barcode, invalid barcode, saving without logging) and for suggestions (wait before searching, no match, latest answer wins, picking, creating without a barcode). `docs/development.md` updated.
 
 ## Backlog (not picked up automatically)
 
